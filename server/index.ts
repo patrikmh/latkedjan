@@ -444,9 +444,12 @@ app.get("/api/spotify/status", async (request, reply) => {
 });
 
 /** Cover, length and the exact track for a song, with the user's token or else the app's. */
-app.post("/api/spotify/track", async (request, reply) => {
+const trackRoute = async (
+  request: { body?: unknown; query?: unknown; cookies: Record<string, string | undefined>; log: { warn: (...args: unknown[]) => void } },
+  reply: CookieReply & { code: (status: number) => { send: (body: unknown) => unknown } },
+) => {
   if (!spotifyConfigured()) return reply.code(503).send({ error: "not_configured" });
-  const body = request.body as { title?: string; artist?: string };
+  const body = ((request.body as object | undefined) ?? (request.query as object | undefined) ?? {}) as { title?: string; artist?: string };
   const title = body.title?.trim() ?? "";
   const artist = body.artist?.trim() ?? "";
   if (!title) return reply.code(400).send({ error: "missing_title" });
@@ -458,9 +461,14 @@ app.post("/api/spotify/track", async (request, reply) => {
   } catch (error) {
     request.log.warn({ err: error }, "spotify_track");
     const failure = spotifyFailure(error);
-    return reply.code(failure.status).send(failure.body);
+    // The Spotify error code (never a token) helps when setting the app up.
+    const detail = error instanceof SpotifyError ? `${error.status} ${error.code}` : error instanceof Error ? error.message : "unknown";
+    return reply.code(failure.status).send({ ...failure.body, detail });
   }
-});
+};
+app.post("/api/spotify/track", trackRoute);
+// Same lookup from the address bar, for checking the Spotify setup: /api/spotify/track?title=…&artist=…
+app.get("/api/spotify/track", trackRoute);
 
 app.get("/api/spotify/login", async (request, reply) => {
   if (!spotifyConfigured()) return reply.redirect("/?spotify=missing");

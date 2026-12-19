@@ -1926,3 +1926,6 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   .now-playing { display: none; }
 }
 .keys .key:not(.answer-key) { font-size: 28px; padding: 0 8px; }
+.console-body { scrollbar-width: none; }
+.console-body::-webkit-scrollbar { display: none; }
+.card.settings .key-row .key { font-size: 26px; padding: 0 16px; white-space: nowrap; }
