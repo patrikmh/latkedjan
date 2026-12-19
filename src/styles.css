@@ -1929,3 +1929,30 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .console-body { scrollbar-width: none; }
 .console-body::-webkit-scrollbar { display: none; }
 .card.settings .key-row .key { font-size: 26px; padding: 0 16px; white-space: nowrap; }
+
+/* ---------- more life in the sign ---------- */
+/* A surge of current rolls across the letters, left to right, every few seconds. */
+.neon-sign .tube-surge { stroke: #fff; stroke-width: 5.5; opacity: 0; animation: tube-surge 6s ease-in-out infinite; animation-delay: calc(1.8s + var(--i) * 0.11s); }
+@keyframes tube-surge {
+  0%, 100% { opacity: 0; }
+  6% { opacity: 0.85; }
+  14% { opacity: 0; }
+}
+/* Now and then the whole sign drops out for a blink and comes back, like a real one. */
+.neon-sign { cursor: pointer; animation: sign-dropout 17s steps(1, end) infinite 5s; }
+@keyframes sign-dropout {
+  0%, 91%, 100% { opacity: 1; }
+  92% { opacity: 0.25; }
+  92.6% { opacity: 1; }
+  93.2% { opacity: 0.4; }
+  94% { opacity: 1; }
+}
+/* The Å ring and the J catch a little cyan from the tube behind them. */
+.neon-sign .neon-letter:nth-child(2) .tube-core { stroke: #e9fbff; }
+/* More frequent sparks. */
+.neon-sign .tube-spark { animation-duration: 4.5s; }
+.neon-sign.chase .tube-surge { animation: tube-chase-surge 0.5s steps(1, end) 3 both; animation-delay: calc(var(--i) * 0.06s); }
+@keyframes tube-chase-surge { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .neon-sign, .neon-sign .tube-surge { animation: none; }
+}

@@ -62,6 +62,7 @@ export function NeonSign({ size = "small" }: { size?: "small" | "large" }) {
       className={`neon-sign ${size} ${igniting ? "igniting" : ""} ${effect ? effect.kind : ""}`}
       role="img"
       aria-label="Låtkedjan"
+      onClick={() => signalSign("chase")}
     >
       <svg key={effect?.id ?? 0} viewBox={`-14 -48 ${SIGN_WIDTH + 28} 162`} aria-hidden="true">
         {SIGN_LETTERS.map((letter, index) => {
@@ -77,6 +78,7 @@ export function NeonSign({ size = "small" }: { size?: "small" | "large" }) {
               <path className="tube-off" d={letter.d} />
               <path className="tube" d={letter.d} />
               <path className="tube-core" d={letter.d} />
+              <path className="tube-surge" d={letter.d} />
               <path className="tube-spark" d={letter.d} pathLength={100} />
             </g>
           );
