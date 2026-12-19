@@ -154,6 +154,12 @@ export function TitleStrip({
   );
 }
 
+/** Jukebox selection code for a position in the chain: A1 … A0, B1 … */
+export function selectionCode(index: number): string {
+  const letters = "ABCDEFGHJK";
+  return `${letters[Math.floor(index / 10) % letters.length]}${(index % 10) + 1 === 10 ? 0 : (index % 10) + 1}`;
+}
+
 /** The chain along the bottom: one strip per approved song, the newest at the right. */
 export function StripRack({ songs }: { songs: SongRef[] }) {
   const listRef = useRef<HTMLOListElement>(null);
@@ -162,17 +168,26 @@ export function StripRack({ songs }: { songs: SongRef[] }) {
     if (list) list.scrollTo({ left: list.scrollWidth, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [songs.length]);
   if (!songs.length) {
-    return <p className="rack-empty">Kedjan är tom. Första godkända låten hamnar här.</p>;
+    return (
+      <div className="rack-empty">
+        <span className="header-card">Kvällens kedja</span>
+        <span>Första godkända låten hamnar här.</span>
+      </div>
+    );
   }
   return (
-    <ol className="rack" ref={listRef} aria-label={`Kedjan, ${songs.length} ${songs.length === 1 ? "låt" : "låtar"}`}>
-      {songs.map((song, index) => (
-        <li key={`${index}-${song.title}`} className={index === songs.length - 1 ? "newest" : ""}>
-          <span className="rack-number">{index + 1}</span>
-          <TitleStrip title={song.title} artist={song.artist} className="small" />
-        </li>
-      ))}
-    </ol>
+    <div className="rack-wrap">
+      <span className="header-card">Kvällens kedja</span>
+      <ol className="rack" ref={listRef} aria-label={`Kedjan, ${songs.length} ${songs.length === 1 ? "låt" : "låtar"}`}>
+        {songs.map((song, index) => (
+          <li key={`${index}-${song.title}`} className={index === songs.length - 1 ? "newest" : ""}>
+            <TitleStrip title={song.title} artist={song.artist} className="small">
+              <span className="selection-code">{selectionCode(index)}</span>
+            </TitleStrip>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
