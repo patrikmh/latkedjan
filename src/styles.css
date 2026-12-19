@@ -587,7 +587,7 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
   z-index: 3;
   padding: 8px 12px;
   color: var(--cream);
-  background: rgba(18, 13, 10, 0.88);
+  background: #120d0a;
 }
 
 .pause-plate {
