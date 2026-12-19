@@ -49,6 +49,15 @@ db.exec(`
     theme TEXT NOT NULL,
     used_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS theme_history (
+    key TEXT PRIMARY KEY,
+    theme TEXT NOT NULL,
+    definition TEXT,
+    kind TEXT,
+    first_used_at TEXT NOT NULL,
+    last_used_at TEXT NOT NULL,
+    times INTEGER NOT NULL DEFAULT 1
+  );
   CREATE TABLE IF NOT EXISTS song_cache (
     key TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -118,6 +127,22 @@ export function readStats(): StatsPayload {
     record: record ?? null,
     recentThemes,
   };
+}
+
+/** Every theme ever played, newest first, so the generator never brings one back. */
+export function readThemeHistory(limit = 400): { theme: string; kind: string | null }[] {
+  return db
+    .prepare("SELECT theme, kind FROM theme_history ORDER BY last_used_at DESC LIMIT ?")
+    .all(limit) as { theme: string; kind: string | null }[];
+}
+
+export function recordThemeHistory(key: string, theme: string, definition: string | null, kind: string | null): void {
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO theme_history (key, theme, definition, kind, first_used_at, last_used_at, times)
+     VALUES (@key, @theme, @definition, @kind, @now, @now, 1)
+     ON CONFLICT(key) DO UPDATE SET last_used_at = excluded.last_used_at, times = times + 1`,
+  ).run({ key, theme, definition, kind, now });
 }
 
 export function rememberTheme(theme: string): void {

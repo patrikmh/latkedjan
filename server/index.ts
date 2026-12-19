@@ -5,20 +5,25 @@ import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
-import { addTripStats, logSpike, readStats, rememberTheme } from "./db.ts";
+import { addTripStats, logSpike, readStats, readThemeHistory, recordThemeHistory, rememberTheme } from "./db.ts";
 import { findRepeat, identifySong, judgeSong, lyricsFor, parseUtterance, splitTitleArtist } from "./judge.ts";
-import { randomTheme, validateTheme, type Difficulty } from "./themes.ts";
+import { randomTheme, themeKey, validateTheme, type Difficulty } from "./themes.ts";
 import { synthesize, transcribe, voiceConfig } from "./elevenlabs.ts";
 import {
+  appAccessToken,
   authorizeUrl,
   exchangeCode,
   findTrack,
+  forgetAppToken,
   freshTokens,
   openSpotifySession,
   pausePlayback,
+  playbackState,
   playTrack,
   redirectUri,
+  resumePlayback,
   sealSpotifySession,
+  SpotifyError,
   spotifyConfigured,
   spotifyCookieName,
   spotifyProfile,
@@ -278,17 +283,33 @@ app.post("/api/answer/:id/confirm", async (request, reply) => {
   return { status: "confirm", answerId: id, candidate: item.candidates[item.index] };
 });
 
-app.post("/api/theme/random", async (request) => {
+// The full theme history started after the short list of recent themes: carry those over once.
+if (readThemeHistory(1).length === 0) {
+  for (const theme of [...readStats().recentThemes].reverse()) recordThemeHistory(themeKey(theme), theme, null, null);
+}
+
+app.post("/api/theme/random", async (request, reply) => {
   const body = request.body as { difficulty?: Difficulty };
-  const stats = readStats();
-  const theme = await randomTheme(body.difficulty ?? "blandat", stats.recentThemes);
-  rememberTheme(theme.theme);
-  return theme;
+  try {
+    const theme = await randomTheme(body.difficulty ?? "blandat", readThemeHistory());
+    rememberTheme(theme.theme);
+    recordThemeHistory(themeKey(theme.theme), theme.theme, theme.definition, theme.kind);
+    return { theme: theme.theme, definition: theme.definition, difficulty: theme.difficulty, category: theme.kind };
+  } catch (error) {
+    request.log.warn({ err: error }, "theme_random");
+    return reply.code(503).send({ error: "theme_unavailable" });
+  }
 });
 
 app.post("/api/theme/validate", async (request) => {
   const body = request.body as { theme?: string };
-  return validateTheme(body.theme ?? "");
+  const theme = (body.theme ?? "").trim();
+  const result = await validateTheme(theme);
+  if (!result.warning && theme) {
+    rememberTheme(theme);
+    recordThemeHistory(themeKey(theme), theme, result.definition, "eget");
+  }
+  return result;
 });
 
 app.get("/api/voice/config", async () => voiceConfig());
@@ -340,26 +361,104 @@ function spotifyCookieOptions() {
   };
 }
 
-async function spotifySession(request: { cookies: Record<string, string | undefined> }, reply: { setCookie: (name: string, value: string, options: object) => void }) {
+type CookieReply = {
+  setCookie: (name: string, value: string, options: object) => void;
+  clearCookie: (name: string, options: object) => void;
+};
+
+async function spotifySession(request: { cookies: Record<string, string | undefined> }, reply: CookieReply, force = false) {
   const current = openSpotifySession(request.cookies[spotifyCookieName()]);
   if (!current) return null;
-  const next = await freshTokens(current);
+  let next;
+  try {
+    next = await freshTokens(current, force);
+  } catch (error) {
+    // A refresh token that no longer works means the user must connect again. Anything
+    // else (quota, outage, network) is temporary, so the tokens are kept for later.
+    if (error instanceof SpotifyError && (error.code === "invalid_grant" || error.status === 400 || error.status === 401)) {
+      reply.clearCookie(spotifyCookieName(), { path: "/" });
+      return null;
+    }
+    throw error;
+  }
   if (next.access !== current.access || next.refresh !== current.refresh) {
     reply.setCookie(spotifyCookieName(), sealSpotifySession(next), spotifyCookieOptions());
   }
   return next;
 }
 
+/** Run a call with the user's token. On a 401 the token is renewed once and the call retried once. */
+async function asSpotifyUser<T>(
+  request: { cookies: Record<string, string | undefined> },
+  reply: CookieReply,
+  work: (access: string) => Promise<T>,
+): Promise<T | null> {
+  const tokens = await spotifySession(request, reply);
+  if (!tokens) return null;
+  try {
+    return await work(tokens.access);
+  } catch (error) {
+    if (!(error instanceof SpotifyError) || error.status !== 401) throw error;
+    const renewed = await spotifySession(request, reply, true);
+    if (!renewed) return null;
+    return work(renewed.access);
+  }
+}
+
+/** Catalogue search with the app token, renewed once on a 401. */
+async function asSpotifyApp<T>(work: (access: string) => Promise<T>): Promise<T> {
+  try {
+    return await work(await appAccessToken());
+  } catch (error) {
+    if (!(error instanceof SpotifyError) || error.status !== 401) throw error;
+    forgetAppToken();
+    return work(await appAccessToken());
+  }
+}
+
+function spotifyFailure(error: unknown): { status: number; body: { error: string; retryAfterS?: number } } {
+  if (error instanceof SpotifyError) {
+    if (error.status === 429) return { status: 429, body: { error: "rate_limited", retryAfterS: error.retryAfterS ?? 30 } };
+    if (error.status === 403) return { status: 403, body: { error: "not_allowed" } };
+  }
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NoDevice") return { status: 409, body: { error: "no_device" } };
+  if (name === "PremiumRequired") return { status: 403, body: { error: "premium_required" } };
+  return { status: 502, body: { error: "spotify_failed" } };
+}
+
 app.get("/api/spotify/status", async (request, reply) => {
   if (!spotifyConfigured()) return { configured: false, connected: false, premium: false, name: null };
   try {
-    const tokens = await spotifySession(request, reply);
-    if (!tokens) return { configured: true, connected: false, premium: false, name: null };
-    const profile = await spotifyProfile(tokens.access);
+    const profile = await asSpotifyUser(request, reply, (access) => spotifyProfile(access));
+    if (!profile) return { configured: true, connected: false, premium: false, name: null };
     return { configured: true, connected: true, premium: profile.premium, name: profile.name };
-  } catch {
-    reply.clearCookie(spotifyCookieName(), { path: "/" });
-    return { configured: true, connected: false, premium: false, name: null };
+  } catch (error) {
+    request.log.warn({ err: error }, "spotify_status");
+    // 403 here means the account is not on the app's user list in the Spotify dashboard.
+    if (error instanceof SpotifyError && error.status === 403) {
+      return { configured: true, connected: true, premium: false, name: null, problem: "not_allowed" };
+    }
+    return { configured: true, connected: true, premium: true, name: null, problem: "unavailable" };
+  }
+});
+
+/** Cover, length and the exact track for a song, with the user's token or else the app's. */
+app.post("/api/spotify/track", async (request, reply) => {
+  if (!spotifyConfigured()) return reply.code(503).send({ error: "not_configured" });
+  const body = request.body as { title?: string; artist?: string };
+  const title = body.title?.trim() ?? "";
+  const artist = body.artist?.trim() ?? "";
+  if (!title) return reply.code(400).send({ error: "missing_title" });
+  try {
+    const asUser = await asSpotifyUser(request, reply, (access) => findTrack(access, title, artist));
+    const track = asUser ?? (await asSpotifyApp((access) => findTrack(access, title, artist, "SE")));
+    if (!track) return reply.code(404).send({ error: "not_found" });
+    return track;
+  } catch (error) {
+    request.log.warn({ err: error }, "spotify_track");
+    const failure = spotifyFailure(error);
+    return reply.code(failure.status).send(failure.body);
   }
 });
 
@@ -400,26 +499,49 @@ app.post("/api/spotify/play", async (request, reply) => {
   const artist = body.artist?.trim() ?? "";
   if (!title) return reply.code(400).send({ error: "missing_title" });
   try {
-    const tokens = await spotifySession(request, reply);
-    if (!tokens) return reply.code(401).send({ error: "not_connected" });
-    const track = await findTrack(tokens.access, title, artist);
-    if (!track) return reply.code(404).send({ error: "not_found" });
-    const started = await playTrack(tokens.access, track.uri);
-    return { ok: true, title: track.title, artist: track.artist, device: started.device };
+    const result = await asSpotifyUser(request, reply, async (access) => {
+      const track = await findTrack(access, title, artist);
+      if (!track) return { track: null, device: null };
+      const started = await playTrack(access, track.uri);
+      return { track, device: started.device };
+    });
+    if (!result) return reply.code(401).send({ error: "not_connected" });
+    if (!result.track) return reply.code(404).send({ error: "not_found" });
+    return { ok: true, ...result.track, device: result.device };
   } catch (error) {
-    const name = error instanceof Error ? error.name : "";
-    if (name === "NoDevice") return reply.code(409).send({ error: "no_device" });
-    if (name === "PremiumRequired") return reply.code(403).send({ error: "premium_required" });
     request.log.warn({ err: error }, "spotify_play");
-    return reply.code(502).send({ error: "spotify_failed" });
+    const failure = spotifyFailure(error);
+    return reply.code(failure.status).send(failure.body);
+  }
+});
+
+app.post("/api/spotify/resume", async (request, reply) => {
+  if (!spotifyConfigured()) return { ok: true };
+  try {
+    await asSpotifyUser(request, reply, (access) => resumePlayback(access));
+    return { ok: true };
+  } catch (error) {
+    request.log.warn({ err: error }, "spotify_resume");
+    return { ok: true };
+  }
+});
+
+/** What is playing on the connected account, so the game can start the clock with the music. */
+app.get("/api/spotify/now", async (request, reply) => {
+  if (!spotifyConfigured()) return { playing: false };
+  try {
+    const state = await asSpotifyUser(request, reply, (access) => playbackState(access));
+    return state ?? { playing: false };
+  } catch (error) {
+    const failure = spotifyFailure(error);
+    return reply.code(failure.status).send(failure.body);
   }
 });
 
 app.post("/api/spotify/pause", async (request, reply) => {
   if (!spotifyConfigured()) return { ok: true };
   try {
-    const tokens = await spotifySession(request, reply);
-    if (tokens) await pausePlayback(tokens.access);
+    await asSpotifyUser(request, reply, (access) => pausePlayback(access));
     return { ok: true };
   } catch (error) {
     request.log.warn({ err: error }, "spotify_pause");
