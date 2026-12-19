@@ -246,6 +246,13 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
   box-shadow: inset 0 1px 0 #fffaf0, 0 1px 0 var(--brass-lo), 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 .key:disabled { opacity: 0.38; filter: saturate(0.4); cursor: default; }
+a.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
 .key.primary {
   color: #f8eedb;
   background: linear-gradient(180deg, #b44a39 0%, #8c3427 100%);
@@ -917,6 +924,7 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
 .trip-songs .strip.small { max-width: none; }
 
 .setting { display: grid; gap: 8px; font-size: 20px; font-weight: 500; }
+.settings-meta { display: grid; gap: 6px; }
 .setting.check { display: flex; align-items: center; gap: 14px; }
 .setting input[type="range"] { width: 100%; accent-color: var(--brass); height: 36px; }
 .setting input[type="checkbox"] { width: 30px; height: 30px; accent-color: var(--brass); }
@@ -1030,6 +1038,13 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
   .rack-bar { padding: 8px 10px 8px 14px; }
   .strip.small { padding: 8px 12px 8px 60px; }
   .card { padding: 28px 30px; gap: 16px; }
+  .screen.menu { padding: 10px; }
+  .card.settings { gap: 8px; padding: 14px 22px; }
+  .card.settings .card-title { font-size: 40px; }
+  .card.settings .plate.small { font-size: 26px; }
+  .card.settings .setting { gap: 2px; }
+  .card.settings .setting input[type="range"] { height: 28px; }
+  .settings-meta { display: flex; gap: 18px; flex-wrap: wrap; }
 }
 
 @media (max-width: 900px) {
