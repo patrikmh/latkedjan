@@ -2140,3 +2140,44 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   .theme-definition { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .marquee-theme, .marquee-theme::before { animation: none; } }
+
+/* ---------- felt-pen capitals on a title-strip slip, under the plastic ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.keys .key-label.scrawled {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: calc(100% - 4px);
+  min-height: 70%;
+  padding: 6px 10px 8px;
+  /* A title-strip card: cream, yellowed, with the two red rules. */
+  background:
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 8px 22% / calc(100% - 16px) 1.5px no-repeat,
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 8px 80% / calc(100% - 16px) 1.5px no-repeat,
+    radial-gradient(ellipse at 12% 88%, rgba(140, 100, 40, 0.25), transparent 45%),
+    radial-gradient(ellipse at 92% 12%, rgba(140, 100, 40, 0.18), transparent 40%),
+    linear-gradient(180deg, #f4eedf, #e6dcc2);
+}
+.keys .answer-key .key-label.scrawled { width: auto; min-width: 46%; padding: 6px 28px 8px; }
+.key-label .scrawl, .key-label .scrawl-old { display: block; overflow: visible; }
+.key-label .scrawl { height: 46px; max-width: 100%; }
+.keys .answer-key .key-label .scrawl { height: 56px; }
+.keys .key.quiet .key-label .scrawl { height: 34px; }
+.key-label svg path { fill: none; stroke: #1b2140; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.key-label .scrawl .retrace { stroke-width: 1; opacity: 0.45; transform: translate(0.35px, 0.3px); }
+/* The earlier word, crossed out in a hurry, sits small and crooked above. */
+.key-label .scrawl-old { height: 16px; margin: -2px 0 0 -38%; opacity: 0.6; transform: rotate(-4deg); }
+.key-label .scrawl-old path { stroke-width: 1.3; }
+.key-label .scrawl-old .strike { stroke-width: 1.6; }
+.keys .key.quiet .key-label .scrawl-old { display: none; }
+@media (max-height: 820px) {
+  .key-label .scrawl { height: 36px; }
+  .keys .answer-key .key-label .scrawl { height: 44px; }
+  .keys .key.quiet .key-label .scrawl { height: 26px; }
+  .key-label .scrawl-old { display: none; }
+}
+.key-label .scrawl .retrace { stroke-width: 1.2; opacity: 0.55; transform: translate(0.7px, 0.45px); }
+.key-label svg path { stroke-width: 1.75; }
+.key-label .scrawl-old { height: 22px; opacity: 0.75; margin: -4px 0 -2px -30%; transform: rotate(-6deg); }
+.key-label .scrawl-old path { stroke-width: 1.5; }
+.key-label .scrawl-old .strike { stroke-width: 1.9; stroke: #1b2140; }

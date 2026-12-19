@@ -370,3 +370,100 @@ export function useWakeLock(active: boolean) {
     };
   }, [active]);
 }
+
+/* ---------- handwritten key labels: felt-pen capitals on a paper slip ---------- */
+
+type Stroke = [number, number][];
+// Single-stroke capitals on a 14-unit cap height, drawn the way a hurried hand writes them.
+const SCRAWL: Record<string, { w: number; s: Stroke[] }> = {
+  A: { w: 8, s: [[[0, 14], [4, 0], [8, 14]], [[1.6, 9], [6.4, 9.3]]] },
+  Ä: { w: 8, s: [[[0, 14], [4, 0], [8, 14]], [[1.6, 9], [6.4, 9.3]], [[2.3, -3], [2.5, -2.2]], [[5.6, -3], [5.8, -2.2]]] },
+  B: { w: 7.5, s: [[[0, 0], [0, 14]], [[0, 0], [5, 0], [7, 1.6], [7, 5], [5, 7], [0, 7]], [[5, 7], [7.5, 8.8], [7.5, 12.2], [5.5, 14], [0, 14]]] },
+  C: { w: 8, s: [[[8, 2], [6, 0], [2, 0], [0, 3], [0, 11], [2, 14], [6, 14], [8, 12]]] },
+  D: { w: 8, s: [[[0, 0], [0, 14], [4, 14], [7.5, 11], [8, 7], [7.5, 3], [4, 0], [0, 0]]] },
+  E: { w: 7, s: [[[7, 0], [0, 0], [0, 14], [7.2, 14]], [[0, 7], [5.2, 7.2]]] },
+  F: { w: 7, s: [[[7, 0], [0, 0], [0, 14]], [[0, 7], [5.2, 7.2]]] },
+  G: { w: 8, s: [[[8, 2], [6, 0], [2, 0], [0, 3], [0, 11], [2, 14], [6, 14], [8, 12], [8, 8], [4.5, 8]]] },
+  H: { w: 8, s: [[[0, 0], [0, 14]], [[8, 0], [8, 14]], [[0, 7], [8, 7]]] },
+  I: { w: 1, s: [[[0.5, 0], [0.5, 14]]] },
+  J: { w: 7, s: [[[1.5, 0], [7, 0]], [[5.5, 0], [5.5, 11], [3.5, 14], [1, 13.2], [0, 11]]] },
+  K: { w: 7.5, s: [[[0, 0], [0, 14]], [[7.5, 0], [0, 8]], [[2.6, 5.4], [8, 14]]] },
+  L: { w: 7, s: [[[0, 0], [0, 14], [7, 14]]] },
+  M: { w: 10, s: [[[0, 14], [0, 0], [5, 8], [10, 0], [10, 14]]] },
+  N: { w: 8, s: [[[0, 14], [0, 0], [8, 14], [8, 0]]] },
+  O: { w: 8, s: [[[4, 0], [1, 1.5], [0, 7], [1, 12.5], [4, 14], [7, 12.5], [8, 7], [7, 1.5], [4, 0]]] },
+  P: { w: 7.5, s: [[[0, 14], [0, 0], [5.5, 0], [7.5, 2], [7.5, 5], [5.5, 7], [0, 7]]] },
+  R: { w: 7.5, s: [[[0, 14], [0, 0], [5.5, 0], [7.5, 2], [7.5, 5], [5.5, 7], [0, 7]], [[3.5, 7], [8, 14]]] },
+  S: { w: 8, s: [[[8, 1.5], [6, 0], [2, 0], [0, 2], [0, 5], [2, 6.5], [6, 7.5], [8, 9], [8, 12], [6, 14], [2, 14], [0, 12.5]]] },
+  T: { w: 8, s: [[[0, 0], [8, 0]], [[4, 0], [4, 14]]] },
+  U: { w: 8, s: [[[0, 0], [0, 11], [2, 14], [6, 14], [8, 11], [8, 0]]] },
+  V: { w: 8, s: [[[0, 0], [4, 14], [8, 0]]] },
+  W: { w: 10, s: [[[0, 0], [2.5, 14], [5, 4], [7.5, 14], [10, 0]]] },
+  Y: { w: 8, s: [[[0, 0], [4, 7], [8, 0]], [[4, 7], [4, 14]]] },
+  Ö: { w: 8, s: [[[4, 0], [1, 1.5], [0, 7], [1, 12.5], [4, 14], [7, 12.5], [8, 7], [7, 1.5], [4, 0]], [[2.3, -3], [2.5, -2.2]], [[5.6, -3], [5.8, -2.2]]] },
+  Å: { w: 8, s: [[[0, 14], [4, 0], [8, 14]], [[1.6, 9], [6.4, 9.3]], [[4, -4.5], [2.8, -3], [4, -1.6], [5.2, -3], [4, -4.5]]] },
+  "?": { w: 7, s: [[[0.5, 3], [2, 0.5], [5, 0], [7, 2], [7, 4.5], [4, 7], [4, 10]], [[4, 13.2], [4.2, 14]]] },
+};
+
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Text as hurried felt-pen capitals: every letter a little off, the line traced twice in places. */
+function scrawlPaths(text: string, seed: number): { d: string; width: number } {
+  const rand = seeded(seed);
+  let x = 0;
+  const parts: string[] = [];
+  for (const char of text.trim().replace(/\s+/g, " ").toUpperCase()) {
+    if (char === " ") {
+      x += 5;
+      continue;
+    }
+    const glyph = SCRAWL[char];
+    if (!glyph) continue;
+    const scale = 0.88 + rand() * 0.24;
+    const lift = (rand() - 0.5) * 2.4;
+    const lean = (rand() - 0.5) * 0.22;
+    for (const stroke of glyph.s) {
+      const points = stroke.map(([px, py]) => {
+        const jx = (rand() - 0.5) * 1.5;
+        const jy = (rand() - 0.5) * 1.5;
+        return [x + (px + (14 - py) * lean) * scale + jx, py * scale + lift + jy] as const;
+      });
+      parts.push(`M${points.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(" L")}`);
+    }
+    x += glyph.w * scale + 2.6;
+  }
+  return { d: parts.join(" "), width: Math.max(1, x - 2.6) };
+}
+
+/** A paper slip with the key's name scrawled on it, sometimes over an earlier, crossed-out word. */
+export function KeyLabel({ text, crossed, seed = 1 }: { text: string; crossed?: string; seed?: number }) {
+  const main = scrawlPaths(text, seed);
+  const old = crossed ? scrawlPaths(crossed, seed + 99) : null;
+  return (
+    <span className="key-label scrawled">
+      <span className="sr-only">{text}</span>
+      {old ? (
+        <svg className="scrawl-old" viewBox={`-2 -6 ${old.width + 4} 24`} aria-hidden="true">
+          <path d={old.d} />
+          <path
+            className="strike"
+            d={`M-2 ${6 + (seed % 3)} L${old.width * 0.3} 5 L${old.width * 0.62} 9 L${old.width + 2} 6.2 M${old.width + 1} 9.5 L${old.width * 0.5} 7.4 L-1 10`}
+          />
+        </svg>
+      ) : null}
+      <svg className="scrawl" viewBox={`-2 -6 ${main.width + 4} 24`} aria-hidden="true">
+        <path className="retrace" d={main.d} />
+        <path d={main.d} />
+      </svg>
+    </span>
+  );
+}

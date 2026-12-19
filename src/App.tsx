@@ -16,6 +16,7 @@ import {
   CountUp,
   Counter,
   Lamps,
+  KeyLabel,
   NeonSign,
   StripRack,
   Timer,
@@ -1191,7 +1192,7 @@ function Game() {
                 {state.phase === "listening" ? (
                   <span className="meter-bars light" aria-label="Lyssnar"><i /><i /><i /><i /><i /></span>
                 ) : (
-                  <span className="key-label">Svara</span>
+                  <KeyLabel text="Svara" crossed="Tryck" seed={3} />
                 )}
               </button>
               <button
@@ -1199,7 +1200,7 @@ function Game() {
                 disabled={state.phase !== "waiting_playing"}
                 onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
               >
-                <span className="key-label">Spelar</span>
+                <KeyLabel text="Spelar" crossed="Spelas" seed={7} />
               </button>
               <button
                 className={`key ${paused ? "ready" : ""}`}
@@ -1209,9 +1210,9 @@ function Game() {
                   else pauseGame();
                 }}
               >
-                <span className="key-label">{paused ? "Fortsätt" : "Paus"}</span>
+                {paused ? <KeyLabel text="Fortsätt" seed={11} /> : <KeyLabel text="Paus" crossed="Stopp" seed={5} />}
               </button>
-              <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
+              <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" handwritten onConfirm={() => void finishTrip()}>
                 Vi är framme
               </ConfirmButton>
             </div>
