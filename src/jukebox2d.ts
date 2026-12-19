@@ -248,61 +248,126 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     return playing * Math.min(1, kick + off);
   }
 
-  /** Two speaker cabinets in the space beside the platter; the cones push with the music. */
+  /** Two Wurlitzer bubble tubes beside the platter: lit liquid in the player's colour, bubbles rising faster as time runs out. */
   let leftSpeakerX: number | null = null;
+  type Bubble = { y: number; x: number; r: number; speed: number; wobble: number };
+  const tubes: Bubble[][] = [[], []];
+  let lastBubbleClock = 0;
 
   function drawSpeakers() {
     const { w, h, cx, R, shelfTop, pivotX } = layout;
     leftSpeakerX = null;
     const bump = beat();
     const color = ringColor();
-    const top = Math.max(h * 0.26, 150);
+    const top = Math.max(h * 0.2, 120);
     const bottom = shelfTop - Math.max(18, h * 0.04);
     const height = bottom - top;
+    const dt = Math.min(0.05, Math.max(0, clock - lastBubbleClock));
+    lastBubbleClock = clock;
     if (height < R * 0.9) return;
     const sides = [
       { from: Math.max(24, w * 0.035), to: cx - R * 1.28 },
       { from: pivotX + R * 0.3, to: w - Math.max(24, w * 0.035) },
     ];
-    for (const side of sides) {
+    sides.forEach((side, index) => {
       const space = side.to - side.from;
-      const width = Math.min(space * 0.78, height * 0.62, R * 0.95);
-      if (width < R * 0.42) continue;
-      const x = side.from + (space - width) / 2;
-      const midX = x + width / 2;
-      if (side === sides[0]) leftSpeakerX = midX;
-      // Cabinet.
-      const body = ctx!.createLinearGradient(0, top, 0, bottom);
-      body.addColorStop(0, "#16181e");
-      body.addColorStop(1, "#0c0d11");
-      ctx!.fillStyle = body;
-      ctx!.beginPath();
-      ctx!.roundRect(x, top, width, height, Math.min(18, width * 0.12));
-      ctx!.fill();
-      ctx!.strokeStyle = "rgba(255,255,255,0.07)";
-      ctx!.lineWidth = 1;
-      ctx!.stroke();
-      // A thin light line along the foot of the cabinet, in the player's colour.
+      const width = Math.min(space * 0.42, R * 0.34);
+      if (width < R * 0.14) return;
+      const midX = side.from + space / 2;
+      const x = midX - width / 2;
+      if (index === 0) leftSpeakerX = midX;
+      const cap = Math.max(14, width * 0.42);
+      const glassTop = top + cap;
+      const glassBottom = bottom - cap;
+      const glassHeight = glassBottom - glassTop;
+
+      // The lit liquid: the player's colour, warmer at the foot, with a slow colour band drifting up.
       ctx!.save();
-      ctx!.globalAlpha = 0.35 + bump * 0.5;
-      ctx!.strokeStyle = color;
+      ctx!.beginPath();
+      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
+      ctx!.clip();
+      const liquid = ctx!.createLinearGradient(0, glassTop, 0, glassBottom);
+      liquid.addColorStop(0, rgba(color, 0.18));
+      liquid.addColorStop(0.7, rgba(color, 0.42 + bump * 0.2));
+      liquid.addColorStop(1, rgba(AMBER, 0.6));
+      ctx!.fillStyle = liquid;
+      ctx!.fillRect(x, glassTop, width, glassHeight);
+      const bandY = glassBottom - ((clock * 0.06 + index * 0.5) % 1.2) * glassHeight * 1.2 + glassHeight * 0.1;
+      const band = ctx!.createLinearGradient(0, bandY - glassHeight * 0.25, 0, bandY + glassHeight * 0.25);
+      band.addColorStop(0, "rgba(0,0,0,0)");
+      band.addColorStop(0.5, "rgba(255,255,255,0.12)");
+      band.addColorStop(1, "rgba(0,0,0,0)");
+      ctx!.fillStyle = band;
+      ctx!.fillRect(x, glassTop, width, glassHeight);
+
+      // Bubbles: born at the foot, rising and wobbling, popping at the top.
+      const list = tubes[index]!;
+      const rate = reduced ? 0 : (2.2 + urgency * 9 + bump * 4) * (width / 60);
+      if (Math.random() < rate * dt) {
+        list.push({
+          y: glassBottom - 4,
+          x: (Math.random() - 0.5) * width * 0.5,
+          r: width * (0.05 + Math.random() * 0.08),
+          speed: glassHeight * (0.12 + Math.random() * 0.1),
+          wobble: Math.random() * 6,
+        });
+      }
+      const lift = 1 + urgency * 2.2 + bump * 0.8;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const b = list[i]!;
+        b.y -= b.speed * lift * dt;
+        if (b.y < glassTop + b.r) { list.splice(i, 1); continue; }
+        const bx = midX + b.x + Math.sin(clock * 3 + b.wobble) * width * 0.06;
+        ctx!.beginPath();
+        ctx!.arc(bx, b.y, b.r, 0, Math.PI * 2);
+        ctx!.fillStyle = "rgba(255,255,255,0.08)";
+        ctx!.fill();
+        ctx!.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx!.lineWidth = Math.max(1, b.r * 0.18);
+        ctx!.stroke();
+        ctx!.beginPath();
+        ctx!.arc(bx - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22, 0, Math.PI * 2);
+        ctx!.fillStyle = "rgba(255,255,255,0.7)";
+        ctx!.fill();
+      }
+      ctx!.restore();
+
+      // Glass: a glow around it, an edge, and the long highlight down the left.
+      ctx!.save();
       ctx!.shadowColor = color;
-      ctx!.shadowBlur = 10 + bump * 14;
+      ctx!.shadowBlur = 18 + bump * 18 + urgency * 10;
+      ctx!.strokeStyle = rgba(color, 0.55);
       ctx!.lineWidth = 2;
       ctx!.beginPath();
-      ctx!.moveTo(x + width * 0.18, bottom - 6);
-      ctx!.lineTo(x + width * 0.82, bottom - 6);
+      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
       ctx!.stroke();
       ctx!.restore();
-      // Tweeter.
-      const tweeterY = top + Math.min(height * 0.2, width * 0.38);
-      const tweeterR = width * 0.13;
-      drawCone(midX, tweeterY, tweeterR, bump * 0.4, color, false);
-      // Woofer.
-      const wooferY = top + height * 0.62;
-      const wooferR = Math.min(width * 0.38, height * 0.28);
-      drawCone(midX, wooferY, wooferR, bump, color, true);
-    }
+      const shine = ctx!.createLinearGradient(x, 0, x + width, 0);
+      shine.addColorStop(0, "rgba(255,255,255,0)");
+      shine.addColorStop(0.18, "rgba(255,255,255,0.35)");
+      shine.addColorStop(0.3, "rgba(255,255,255,0)");
+      shine.addColorStop(0.85, "rgba(0,0,0,0.25)");
+      ctx!.fillStyle = shine;
+      ctx!.beginPath();
+      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
+      ctx!.fill();
+
+      // Chrome caps at both ends.
+      for (const [capY, flip] of [[top, false], [glassBottom, true]] as const) {
+        const chrome = ctx!.createLinearGradient(x - width * 0.18, 0, x + width * 1.18, 0);
+        chrome.addColorStop(0, "#2a2e35");
+        chrome.addColorStop(0.25, "#d9dee6");
+        chrome.addColorStop(0.45, "#7b828d");
+        chrome.addColorStop(0.7, "#c5cbd4");
+        chrome.addColorStop(1, "#22252b");
+        ctx!.fillStyle = chrome;
+        ctx!.beginPath();
+        ctx!.roundRect(x - width * 0.18, capY, width * 1.36, cap, flip ? [3, 3, 10, 10] : [10, 10, 3, 3]);
+        ctx!.fill();
+        ctx!.fillStyle = "rgba(0,0,0,0.35)";
+        ctx!.fillRect(x - width * 0.18, flip ? capY : capY + cap - 3, width * 1.36, 3);
+      }
+    });
   }
 
   function drawCone(x: number, y: number, r: number, push: number, color: string, glow: boolean) {
@@ -681,7 +746,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     // Front lip hides the lower part of a pulled record, then the neon strip.
     ctx!.fillStyle = "#0a0b0e";
     ctx!.fillRect(shelfX - 10, shelfTop + shelfH, shelfW + 20, 8);
-    const stripColor = urgency > 0 ? mixArr(hexToRgb(CYAN), hexToRgb(RED), urgency) : CYAN;
+    const stripColor = ringColor();
     glowStroke(stripColor, 18 + heat * 14, 3, () => {
       ctx!.moveTo(shelfX - 4, shelfTop + shelfH + 10);
       ctx!.lineTo(shelfX + shelfW + 4, shelfTop + shelfH + 10);

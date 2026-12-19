@@ -2368,3 +2368,71 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .lamp { width: 34px; height: 52px; }
 .turn-name .neon-word { height: 70px; }
 @media (max-height: 820px) { .lamp { width: 26px; height: 40px; } .turn-name .neon-word { height: 50px; } }
+
+/* ---------- one type system for the game screen ----------
+   Three voices, each in one place: neon tubes (logo, player name), felt pen on paper (theme strip, keys),
+   Montserrat for everything else in two sizes. Colours: the player's, amber for warm light, cream and ink for paper,
+   red only on the answer key. */
+.screen.game {
+  --ink-text: #ece5d6;
+  --ink-muted: #968f83;
+  --size-body: 30px;
+  --size-label: 20px;
+  --warm: #ffb547;
+}
+.screen.game,
+.screen.game .instruction,
+.screen.game .play-cue,
+.screen.game .notice,
+.screen.game .strip-title,
+.screen.game .now-title,
+.screen.game input {
+  font-family: "LK Sans", system-ui, sans-serif;
+  color: var(--ink-text);
+}
+.screen.game .instruction,
+.screen.game .play-cue,
+.screen.game .strip-title,
+.screen.game .strip.current .strip-title,
+.screen.game .now-title,
+.screen.game .console input {
+  font-size: var(--size-body);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+.screen.game .meter dt,
+.screen.game .turn-label,
+.screen.game .now-label,
+.screen.game .now-artist,
+.screen.game .strip-owner,
+.screen.game .strip-note,
+.screen.game .rack-bar,
+.screen.game .rack-bar *:not(b),
+.screen.game .strip.current.empty .strip-title,
+.screen.game .muted {
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.screen.game .turn-label { padding: 0; background: none; box-shadow: none; border: 0; }
+.screen.game .turn-label::before { background: var(--player) !important; box-shadow: 0 0 8px var(--player) !important; }
+.screen.game .counter, .screen.game .stars, .screen.game .meter dd { font-size: 40px; font-weight: 700; color: var(--ink-text); text-shadow: none; }
+.screen.game .stars, .screen.game .stars * { color: var(--warm) !important; text-shadow: 0 0 12px rgba(255, 181, 71, 0.45) !important; }
+.screen.game .console input::placeholder { color: var(--ink-muted); }
+.screen.game .console input { border-left-color: var(--player) !important; }
+/* the theme strip is framed in the player's colour, not a fixed teal */
+.marquee-theme.theme-strip {
+  box-shadow:
+    0 0 0 3px #0d1016,
+    0 0 0 4px color-mix(in srgb, var(--player, #ff5fa8) 60%, transparent),
+    0 0 24px color-mix(in srgb, var(--player, #ff5fa8) 28%, transparent),
+    inset 0 -6px 14px rgba(90, 60, 20, 0.18);
+}
+@media (max-height: 820px) {
+  .screen.game { --size-body: 24px; --size-label: 18px; }
+  .screen.game .counter, .screen.game .stars, .screen.game .meter dd { font-size: 32px; }
+}
+.screen.game .keys { box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 0 -6px color-mix(in srgb, var(--player) 60%, transparent), 0 14px 26px -8px color-mix(in srgb, var(--player) 40%, transparent); }
