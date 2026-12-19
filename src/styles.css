@@ -580,14 +580,6 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
 .rack-bar .rack-notice { display: none; }
 .window-notice {
   display: block;
-  position: absolute;
-  left: 28px;
-  right: 16px;
-  top: 22px;
-  z-index: 3;
-  padding: 8px 12px;
-  color: var(--cream);
-  background: #120d0a;
 }
 
 .pause-plate {
@@ -662,6 +654,16 @@ html:not(.fonts-ready) .theme-name { visibility: hidden; }
   background: rgba(156, 58, 43, 0.22);
   box-shadow: inset 0 0 0 1px rgba(208, 98, 76, 0.5);
   animation: rise 0.35s var(--ease) both;
+}
+.window-notice {
+  position: absolute;
+  left: 28px;
+  right: 16px;
+  top: 22px;
+  z-index: 3;
+  padding: 8px 12px;
+  color: var(--cream);
+  background: #120d0a;
 }
 
 .strip.entry {
