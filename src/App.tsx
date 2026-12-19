@@ -879,11 +879,6 @@ function Game() {
           <div className="window" ref={setStageSlot}>
             <div className="glass" aria-hidden="true" />
             {state.clockDurationMs > 0 ? <Timer seconds={seconds} ratio={clockRatio} warn={warn} judging={judging} /> : null}
-            {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
-              <p className="window-cue">
-                Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}
-              </p>
-            ) : null}
             {paused ? (
               <div className="pause-plate">
                 <span>Paus</span>
@@ -901,6 +896,9 @@ function Game() {
             <div className="console-body">
             {caption ? <p className="instruction">{caption}</p> : null}
             {strip}
+            {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
+              <p className="play-cue">Be bilen spela den. Tryck sedan Spelar.</p>
+            ) : null}
             {notice ? (
               <p className="notice" role="status" key={notice}>
                 {notice}
