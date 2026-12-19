@@ -95,7 +95,10 @@ function SpikeGate() {
 function Plate({ size = "large" }: { size?: "large" | "small" }) {
   return (
     <p className={`plate ${size}`} aria-label="Låtkedjan">
-      <span aria-hidden="true">Låtkedjan</span>
+      <span className="plate-mark" aria-hidden="true">
+        <i />
+      </span>
+      <span className="plate-word" aria-hidden="true">Låtkedjan</span>
     </p>
   );
 }

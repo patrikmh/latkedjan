@@ -225,19 +225,6 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     halo.addColorStop(1, "rgba(0,0,0,0)");
     ctx!.fillStyle = halo;
     ctx!.fillRect(0, 0, w, h);
-    // Fine vertical light lines, like the ribs of a jukebox grille.
-    ctx!.save();
-    ctx!.globalAlpha = 0.05;
-    ctx!.strokeStyle = "#ffffff";
-    ctx!.lineWidth = 1;
-    const step = Math.max(14, w / 70);
-    for (let x = step / 2; x < w; x += step) {
-      ctx!.beginPath();
-      ctx!.moveTo(x, 0);
-      ctx!.lineTo(x, layout.shelfTop - 8);
-      ctx!.stroke();
-    }
-    ctx!.restore();
   }
 
   function ringColor() {
@@ -285,11 +272,13 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.shadowColor = f.color;
       ctx!.shadowBlur = 24;
       ctx!.fillStyle = f.color;
-      const y = cy - R * 0.2 - k * R * 0.5;
-      ctx!.fillText(f.text, cx, y);
+      // Beside the platter, clear of the label, rising towards the top.
+      const x = Math.max(size, cx - R * 1.75);
+      const y = cy + R * 0.15 - k * R * 0.6;
+      ctx!.fillText(f.text, x, y);
       ctx!.shadowBlur = 0;
       ctx!.fillStyle = "rgba(255,255,255,0.85)";
-      ctx!.fillText(f.text, cx, y);
+      ctx!.fillText(f.text, x, y);
       ctx!.restore();
     }
   }
@@ -383,7 +372,6 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     // Neon ring.
     const width = Math.max(3, R * 0.028);
     glowStroke(color, 20 + heat * 16 + 18 * ringBoost + 8 * pulse, width, () => ctx!.arc(cx, cy, R * 1.1, 0, Math.PI * 2), 0.75 + 0.25 * pulse);
-    glowStroke(CYAN, 12, Math.max(1.5, width * 0.4), () => ctx!.arc(cx, cy, R * 1.16, -Math.PI * 0.92, -Math.PI * 0.08), 0.55);
     // While someone speaks, the ring grows a crown of level bars.
     if (phase === "listening") {
       ctx!.save();
@@ -517,7 +505,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
         ctx!.shadowColor = label.paper;
         ctx!.shadowBlur = 16 * light;
       }
-      ctx!.fillStyle = rgba(label.paper, 0.55 + 0.45 * light);
+      ctx!.fillStyle = light > 0.05 ? rgba(label.paper, 0.15 + 0.85 * light) : "rgba(255,255,255,0.07)";
       ctx!.fillRect(x, y + shelfH * 0.3, sw, shelfH * 0.22);
       ctx!.restore();
       const wl = waveLight(i);
@@ -645,7 +633,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     }
     floaters = floaters.map((f) => ({ ...f, t: f.t + dt / 1.4 })).filter((f) => f.t < 1);
     if (!reduced) {
-      const rate = 3 + heat * 26;
+      const rate = 0.6 + heat * 14;
       if (Math.random() < rate * dt) {
         const colors = [ringColor(), CYAN, AMBER];
         dust.push({ x: layout.shelfX + Math.random() * layout.shelfW, y: layout.shelfTop + layout.shelfH + 8, v: 18 + Math.random() * 40, life: 1.6 + Math.random() * 1.4, color: colors[Math.floor(Math.random() * 3)] });
@@ -756,7 +744,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     rings.push({ t: 0, color }, { t: -0.25, color: star ? GOLD : CYAN });
     playedSlots.add(slot);
     burst(star ? 70 : 36, star ? [GOLD, "#fff3c4"] : [color, CYAN]);
-    floaters.push({ text: star ? "★ +1" : "+1", t: 0, color: star ? GOLD : color, size: 0.34 });
+    floaters.push({ text: star ? "★ +1" : "+1", t: 0, color: star ? GOLD : color, size: 0.4 });
     if (chainCount > 0 && chainCount % 5 === 0) {
       // A milestone: the whole box goes off.
       ringBoost = 1.6;
