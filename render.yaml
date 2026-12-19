@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: latkedjan
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: ./data/latkedjan.sqlite
+      - key: OPENAI_MODEL_JUDGE
+        value: gpt-6.2-sol
+      - key: OPENAI_MODEL_THEMES
+        value: gpt-6.2-sol
