@@ -1,0 +1,562 @@
+[
+  {
+    "theme": "Väder",
+    "title": "Hurricane",
+    "artist": "Bob Dylan",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Väderfenomen i titel, text eller ämne."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Mrs. Robinson",
+    "artist": "Simon & Garfunkel",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Väder",
+    "title": "Smoke on the Water",
+    "artist": "Deep Purple",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Väderfenomen i titel, text eller ämne."
+  },
+  {
+    "theme": "Städer",
+    "title": "Born in the USA",
+    "artist": "Bruce Springsteen",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Roxanne",
+    "artist": "The Police",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Poison",
+    "artist": "Alice Cooper",
+    "expected": "approved",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "New York, New York",
+    "artist": "Frank Sinatra",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Viva Las Vegas",
+    "artist": "Elvis Presley",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "London Calling",
+    "artist": "The Clash",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Walking in Memphis",
+    "artist": "Marc Cohn",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Galway Girl",
+    "artist": "Ed Sheeran",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Born in the USA",
+    "artist": "Bruce Springsteen",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "American Pie",
+    "artist": "Don McLean",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Africa",
+    "artist": "Toto",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "California Dreamin'",
+    "artist": "The Mamas & the Papas",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Sweet Home Alabama",
+    "artist": "Lynyrd Skynyrd",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Hey Jude",
+    "artist": "The Beatles",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Michelle",
+    "artist": "The Beatles",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Jolene",
+    "artist": "Dolly Parton",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Sweet Caroline",
+    "artist": "Neil Diamond",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Billie Jean",
+    "artist": "Michael Jackson",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Mrs. Robinson",
+    "artist": "Simon & Garfunkel",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Johnny B. Goode",
+    "artist": "Chuck Berry",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "A Boy Named Sue",
+    "artist": "Johnny Cash",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Respect",
+    "artist": "Aretha Franklin",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Imagine",
+    "artist": "John Lennon",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Australia",
+    "artist": "The Shins",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Russia",
+    "artist": "Sting",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Moskau",
+    "artist": "Dschinghis Khan",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "New York, New York",
+    "artist": "Frank Sinatra",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Africa",
+    "artist": "Toto",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "California Dreamin'",
+    "artist": "The Mamas & the Papas",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "London Calling",
+    "artist": "The Clash",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Sweet Home Alabama",
+    "artist": "Lynyrd Skynyrd",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "American Pie",
+    "artist": "Don McLean",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Bette Davis Eyes",
+    "artist": "Kim Carnes",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Candle in the Wind",
+    "artist": "Elton John",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Rock DJ",
+    "artist": "Robbie Williams",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Sir Duke",
+    "artist": "Stevie Wonder",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Yesterday",
+    "artist": "The Beatles",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Hello",
+    "artist": "Adele",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Stay",
+    "artist": "Rihanna",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Titanium",
+    "artist": "David Guetta",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Shape of You",
+    "artist": "Ed Sheeran",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Hammer to Fall",
+    "artist": "Queen",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Maxwell's Silver Hammer",
+    "artist": "The Beatles",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Sledgehammer",
+    "artist": "Peter Gabriel",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "The Hammer Song",
+    "artist": "Peter, Paul and Mary",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Yesterday",
+    "artist": "The Beatles",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Hello",
+    "artist": "Adele",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Imagine",
+    "artist": "John Lennon",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Stayin' Alive",
+    "artist": "Bee Gees",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "Wonderwall",
+    "artist": "Oasis",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Comfortably Numb",
+    "artist": "Pink Floyd",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Lithium",
+    "artist": "Nirvana",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "People Are Strange",
+    "artist": "The Doors",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Hello",
+    "artist": "Adele",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Yesterday",
+    "artist": "The Beatles",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Africa",
+    "artist": "Toto",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Roar",
+    "artist": "Katy Perry",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Madness",
+    "artist": "Muse",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Happy",
+    "artist": "Pharrell Williams",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Länder",
+    "title": "Moskau",
+    "artist": "Dschinghis Khan",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Englishman in New York",
+    "artist": "Sting",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Verktyg",
+    "title": "If I Had a Hammer",
+    "artist": "Peter, Paul and Mary",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna verktyg och redskap, till exempel hammare, såg och spade."
+  },
+  {
+    "theme": "Sjukdomar",
+    "title": "Paint It Black",
+    "artist": "The Rolling Stones",
+    "expected": "rejected",
+    "starAllowed": false,
+    "definition": "Namngivna sjukdomar och sjukdomstillstånd."
+  },
+  {
+    "theme": "Kvinnonamn",
+    "title": "Angie",
+    "artist": "The Rolling Stones",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Förnamn som används för kvinnor, även smeknamn. Efternamn räknas inte."
+  },
+  {
+    "theme": "Städer",
+    "title": "Empire State of Mind",
+    "artist": "Jay-Z",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna städer och orter. Länder, delstater och regioner räknas inte."
+  },
+  {
+    "theme": "Länder",
+    "title": "Coming to America",
+    "artist": "Neil Diamond",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Namngivna länder. Städer, delstater och världsdelar räknas inte."
+  },
+  {
+    "theme": "Referenser till artister",
+    "title": "Song for Bob Dylan",
+    "artist": "David Bowie",
+    "expected": "approved",
+    "starAllowed": true,
+    "definition": "Låten nämner eller handlar om en namngiven artist, musiker eller grupp."
+  }
+]
