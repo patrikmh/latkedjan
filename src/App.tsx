@@ -156,13 +156,23 @@ function ThemeSign({ name, reveal }: { name: string; reveal: boolean }) {
     }, 70);
     return () => window.clearInterval(id);
   }, [name, reveal]);
+  let cursor = 0;
   return (
     <p className="theme-name" aria-label={name}>
-      {[...name].map((letter, index) => (
-        <span key={`${letter}-${index}`} className={`glyph ${index < lit ? "on" : ""}`}>
-          {letter === " " ? "\u00a0" : letter}
-        </span>
-      ))}
+      {name.split(/(\s+)/).map((part, partIndex) => {
+        const start = cursor;
+        cursor += part.length;
+        if (/^\s+$/.test(part)) return <span key={`space-${partIndex}`}>{"\u00a0"}</span>;
+        return (
+          <span key={`word-${partIndex}`} className="word">
+            {[...part].map((letter, letterIndex) => (
+              <span key={`${letter}-${letterIndex}`} className={`glyph ${start + letterIndex < lit ? "on" : ""}`}>
+                {letter}
+              </span>
+            ))}
+          </span>
+        );
+      })}
     </p>
   );
 }

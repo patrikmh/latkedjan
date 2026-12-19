@@ -95,7 +95,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .theme-name {
   margin: 0;
   font-size: clamp(64px, 6.2vw, 82px);
-  line-height: 0.9;
+  line-height: 0.95;
+  overflow-wrap: break-word;
   color: #fff7fb;
   text-shadow:
     0 0 2px #fff,
@@ -103,6 +104,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     0 0 28px var(--player-a),
     0 0 48px #2ff3e066;
 }
+.theme-name .word { white-space: nowrap; }
 .theme-name .glyph { opacity: 0.14; }
 .theme-name .glyph.on {
   opacity: 1;
@@ -111,7 +113,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     0 0 12px var(--player-a),
     0 0 26px var(--player-a);
 }
-.sign > div:first-child { min-width: 0; }
+.sign > div:first-child { min-width: 0; overflow: hidden; }
 .definition {
   margin: 4px 0 0;
   color: #d5daf2;
@@ -569,14 +571,18 @@ input, select {
   .theme-name { font-size: 64px; }
   .definition { font-size: 22px; }
   .stage { grid-template-columns: minmax(190px, 30%) 1fr 168px; gap: 8px; }
-  .deck { width: min(40vh, 240px); height: min(40vh, 240px); }
+  .deck { width: min(34vh, 210px); height: min(34vh, 210px); }
+  .rail { gap: 6px; }
   .rail button { min-height: 88px; font-size: 24px; }
-  .rail button.primary { min-height: 112px; font-size: 32px; }
+  .rail button.primary { min-height: 104px; font-size: 32px; }
+  .footer { min-height: 56px; font-size: 22px; }
+  .sign { padding: 6px 12px 8px; }
   .player-name { font-size: 48px; }
   .caption, .live { font-size: 28px; }
   .panel { padding: 16px 18px; }
   .logo { font-size: 52px; }
-  .scoreboard { min-width: 250px; }
+  .scoreboard { min-width: 220px; }
+  .theme-name { font-size: 64px; }
   .meter span { font-size: 15px; }
   .heart { width: 22px; height: 22px; }
   .chain-window strong { font-size: 40px; }
