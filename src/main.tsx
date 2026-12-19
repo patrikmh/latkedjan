@@ -9,7 +9,7 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
-// The neon logo waits for Monoton so it lights up once instead of swapping fonts.
+// The nameplate and theme wait for the display face so they appear once, without a font swap.
 const markFontsReady = () => document.documentElement.classList.add("fonts-ready");
 window.setTimeout(markFontsReady, 1500);
-void document.fonts?.load('400 1em "Monoton"').then(markFontsReady, markFontsReady);
+void document.fonts?.load('400 1em "LK Display"').then(markFontsReady, markFontsReady);

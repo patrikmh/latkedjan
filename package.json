@@ -19,6 +19,7 @@
     "fastify": "^5.6.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "three": "^0.170.0",
     "tsx": "^4.20.5",
     "ws": "^8.18.3"
   },
@@ -29,6 +30,7 @@
     "@types/node": "^24.5.2",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
+    "@types/three": "^0.170.0",
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^5.0.3",
     "typescript": "^5.9.2",

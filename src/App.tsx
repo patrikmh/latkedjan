@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import gameConfig from "../config/game.json";
 import { initialState, reduce } from "../shared/engine.ts";
 import type { Effect, GameConfig, GameEvent, GameState, SongRef } from "../shared/types.ts";
@@ -9,6 +9,19 @@ import { SpeechInput, speechAvailable, speechEngine } from "./speech.ts";
 import { loadVoiceConfig } from "./voice.ts";
 import { splitTitleArtist } from "../shared/normalize.ts";
 import { Spike } from "./Spike.tsx";
+import { Stage } from "./Stage.tsx";
+import {
+  BootScreen,
+  CountUp,
+  Counter,
+  Lamps,
+  RollText,
+  StripRack,
+  Timer,
+  TitleStrip,
+  prefersReducedMotion,
+  useWakeLock,
+} from "./ui.tsx";
 import {
   clearTrip,
   loadNames,
@@ -23,6 +36,23 @@ import {
 } from "./storage.ts";
 
 const config = gameConfig as GameConfig;
+
+const PLAYER_COLORS = ["#e6a1b0", "#8fcbb8"] as const;
+
+const SAMPLE_THEMES = [
+  "Städer",
+  "Kvinnonamn",
+  "Väder",
+  "Färger",
+  "Djur",
+  "Siffror",
+  "Bilar",
+  "Länder",
+  "Kroppsdelar",
+  "Veckodagar",
+  "Frukter och bär",
+  "Månader",
+];
 
 interface AnswerResponse {
   status: "verdict" | "confirm" | "repeat" | "not_found";
@@ -60,6 +90,14 @@ function SpikeGate() {
   return <Spike />;
 }
 
+function Plate({ size = "large" }: { size?: "large" | "small" }) {
+  return (
+    <p className={`plate ${size}`}>
+      <span>Låtkedjan</span>
+    </p>
+  );
+}
+
 function PinScreen({ onReady }: { onReady: () => void }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -67,210 +105,55 @@ function PinScreen({ onReady }: { onReady: () => void }) {
   const [opening, setOpening] = useState(false);
   async function submit() {
     if (!pin.trim()) {
-      setError("Skriv PIN-koden först");
+      setError("Skriv PIN-koden först.");
       setTries((count) => count + 1);
       return;
     }
     try {
       await api("/api/session", { method: "POST", body: JSON.stringify({ pin }) });
       setOpening(true);
-      window.setTimeout(onReady, prefersReducedMotion() ? 0 : 650);
+      window.setTimeout(onReady, prefersReducedMotion() ? 0 : 550);
     } catch {
-      setError("Fel PIN, försök igen");
+      setError("Fel PIN-kod. Försök igen.");
       setPin("");
       setTries((count) => count + 1);
     }
   }
   return (
-    <main className={`app menu pin-screen ${opening ? "opening" : ""}`}>
+    <main className={`screen menu pin ${opening ? "opening" : ""}`}>
       <form
         key={tries}
-        className={`stack panel narrow ${tries ? "shake" : ""}`}
+        className={`card narrow ${tries ? "nudge-x" : ""}`}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <h1 className="logo">LÅTKEDJAN</h1>
-        <p className="lead">Ange PIN för att öppna jukeboxen.</p>
+        <Plate />
+        <p className="lead">Ange PIN-koden för att öppna jukeboxen.</p>
         <input
-          className="pin-input"
+          className="field pin-field"
           value={pin}
           onChange={(event) => {
             setPin(event.target.value);
             if (error) setError("");
           }}
           inputMode="numeric"
-          aria-label="PIN"
+          aria-label="PIN-kod"
           autoComplete="off"
           autoFocus
           type="password"
         />
-        {error ? <p className="stamp bad" role="alert">{error}</p> : null}
-        <button className="big primary" type="submit">Öppna</button>
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button className="key primary" type="submit">
+          Öppna
+        </button>
       </form>
     </main>
-  );
-}
-
-function Hearts({ lives, max }: { lives: number; max: number }) {
-  const previous = useRef(lives);
-  const [breaking, setBreaking] = useState<number | null>(null);
-  const [gained, setGained] = useState<number | null>(null);
-  useEffect(() => {
-    if (lives < previous.current) setBreaking(lives);
-    if (lives > previous.current) setGained(lives - 1);
-    previous.current = lives;
-    const id = window.setTimeout(() => {
-      setBreaking(null);
-      setGained(null);
-    }, 900);
-    return () => window.clearTimeout(id);
-  }, [lives]);
-  return (
-    <div className="hearts" aria-label={`${lives} liv kvar`}>
-      {Array.from({ length: max }, (_, index) => (
-        <svg
-          key={index}
-          className={`heart ${index < lives ? "" : "off"} ${breaking === index ? "breaking" : ""} ${gained === index ? "gained" : ""}`}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path d="M12 21s-7.2-4.6-9.6-8.4C.2 9.2 2.1 4.8 6.3 4.8c2.1 0 3.6 1.2 4.5 2.6.9-1.4 2.4-2.6 4.5-2.6 4.2 0 6.1 4.4 3.9 7.8C19.2 16.4 12 21 12 21z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-function Tonearm({ lifted }: { lifted: boolean }) {
-  return (
-    <svg className={`tonearm ${lifted ? "lifted" : ""}`} viewBox="0 0 120 200" aria-hidden="true">
-      <path d="M86 30 L40 148" fill="none" stroke="#8a6730" strokeWidth="12" strokeLinecap="round" />
-      <path d="M86 30 L40 148" fill="none" stroke="#f6e7c4" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="86" cy="28" r="16" fill="#f0ddb0" stroke="#6d5224" strokeWidth="3" />
-      <circle cx="86" cy="28" r="5" fill="#2a1c0c" />
-      <g transform="translate(40 148) rotate(32)">
-        <rect x="-18" y="-9" width="36" height="18" rx="3" fill="#d7b56a" stroke="#6d5224" strokeWidth="2" />
-        <circle cx="0" cy="16" r="3.2" fill="#1a1208" />
-      </g>
-    </svg>
-  );
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Counts up to the value, so the summary tallies like a jukebox counter. */
-function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
-  const [shown, setShown] = useState(prefersReducedMotion() ? value : 0);
-  useEffect(() => {
-    if (prefersReducedMotion() || value === 0) {
-      setShown(value);
-      return;
-    }
-    let raf = 0;
-    const startAt = performance.now() + delay;
-    const duration = Math.min(1200, 260 + value * 120);
-    const step = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - startAt) / duration));
-      const eased = 1 - Math.pow(1 - t, 3);
-      setShown(Math.round(eased * value));
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, delay]);
-  return <>{shown}</>;
-}
-
-/** Shown while the first request wakes the server, instead of flashing the PIN screen. */
-function BootScreen() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const id = window.setTimeout(() => setSlow(true), 2500);
-    return () => window.clearTimeout(id);
-  }, []);
-  return (
-    <main className="app menu boot">
-      <div className="boot-deck" aria-hidden="true">
-        <div className="vinyl"><div className="label" /></div>
-      </div>
-      <p className="lead boot-text" role="status">
-        {slow ? "Jukeboxen värms upp. Första starten kan ta en halv minut." : "Startar jukeboxen…"}
-      </p>
-    </main>
-  );
-}
-
-/** Keeps the car's screen awake while a trip is running, where the browser allows it. */
-function useWakeLock(active: boolean) {
-  useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
-    let lock: { release: () => Promise<void> } | null = null;
-    let cancelled = false;
-    const request = () => {
-      void (navigator as Navigator & { wakeLock: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } })
-        .wakeLock.request("screen")
-        .then((sentinel) => {
-          if (cancelled) void sentinel.release();
-          else lock = sentinel;
-        })
-        .catch(() => undefined);
-    };
-    request();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") request();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisible);
-      void lock?.release().catch(() => undefined);
-    };
-  }, [active]);
-}
-
-/** Eighth notes that fly out when a song is approved. */
-function NoteBurst({ star }: { star: boolean }) {
-  const notes = ["♪", "♫", "♪", "♬", "♩", "♫", "♪", "♬"];
-  return (
-    <div className="burst" aria-hidden="true">
-      {notes.map((note, index) => (
-        <span
-          key={index}
-          style={{
-            ["--a" as string]: `${index * 45 + 12}deg`,
-            ["--d" as string]: `${90 + (index % 3) * 34}px`,
-            ["--delay" as string]: `${index * 28}ms`,
-          }}
-        >
-          {star && index % 2 === 0 ? "★" : note}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** The chain itself: every approved song is a small record that rolls in. */
-function ChainStrip({ songs }: { songs: SongRef[] }) {
-  if (!songs.length) return <span className="chain-empty">Kedjan är tom. Första låten startar den.</span>;
-  const visible = songs.slice(-8);
-  const offset = songs.length - visible.length;
-  return (
-    <ol className="chain-strip" aria-label={`Kedjan: ${songs.length} ${songs.length === 1 ? "låt" : "låtar"}`}>
-      {offset > 0 ? <li className="chain-more">+{offset}</li> : null}
-      {visible.map((song, index) => (
-        <li key={`${offset + index}-${song.title}`} className="chain-link" title={`${song.title} – ${song.artist}`}>
-          <span className="chain-disc" aria-hidden="true" />
-          <span className="chain-text">
-            <b>{song.title}</b>
-            <small>{song.artist}</small>
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -287,7 +170,7 @@ function turnLabel(phase: GameState["phase"]): string {
     case "waiting_playing":
       return "Spela låten";
     case "confirming":
-      return "Bekräfta";
+      return "Menade du";
     case "paused":
       return "Paus";
     case "theme_reveal":
@@ -305,43 +188,16 @@ function turnLabel(phase: GameState["phase"]): string {
   }
 }
 
-function ThemeSign({ name, reveal }: { name: string; reveal: boolean }) {
-  const [lit, setLit] = useState(reveal ? 0 : name.length);
+/** While a random theme is fetched, the selector drum rolls through example themes. */
+function ThemeShuffle() {
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * SAMPLE_THEMES.length));
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reveal || reduce) {
-      setLit(name.length);
-      return;
-    }
-    setLit(0);
-    const id = window.setInterval(() => {
-      setLit((count) => {
-        if (count >= name.length) {
-          window.clearInterval(id);
-          return count;
-        }
-        return count + 1;
-      });
-    }, 70);
+    const id = window.setInterval(() => setIndex((value) => (value + 1) % SAMPLE_THEMES.length), 520);
     return () => window.clearInterval(id);
-  }, [name, reveal]);
-  let cursor = 0;
+  }, []);
   return (
-    <p className="theme-name" aria-label={name}>
-      {name.split(/(\s+)/).map((part, partIndex) => {
-        const start = cursor;
-        cursor += part.length;
-        if (/^\s+$/.test(part)) return <span key={`space-${partIndex}`}>{"\u00a0"}</span>;
-        return (
-          <span key={`word-${partIndex}`} className="word">
-            {[...part].map((letter, letterIndex) => (
-              <span key={`${letter}-${letterIndex}`} className={`glyph ${start + letterIndex < lit ? "on" : ""}`}>
-                {letter}
-              </span>
-            ))}
-          </span>
-        );
-      })}
+    <p className="shuffle" aria-live="polite">
+      <RollText text={SAMPLE_THEMES[index]} />
     </p>
   );
 }
@@ -359,6 +215,8 @@ function Game() {
   const [themeWarning, setThemeWarning] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [voiceReady, setVoiceReady] = useState(false);
+  const [submitted, setSubmitted] = useState("");
+  const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null);
   const stateRef = useRef(state);
   const speechRef = useRef(new SpeechInput());
   const confirmRef = useRef<{ answerId: string; candidate: { title: string; artist: string } } | null>(null);
@@ -510,6 +368,7 @@ function Game() {
     const current = stateRef.current;
     if (!current.theme || busy) return;
     setBusy(true);
+    setSubmitted(alternatives[0] ?? "");
     dispatch({ type: "JUDGE_BEGIN", now: Date.now() });
     const started = Date.now();
     judgeTimer.current = window.setTimeout(() => {
@@ -667,347 +526,441 @@ function Game() {
     }
   }
 
-  const playerColor = state.currentPlayer === 0 ? "var(--player-a)" : "var(--player-b)";
   const seconds = Math.ceil(state.clockRemainingMs / 1000);
   const warn = state.clockRemainingMs <= config.COUNTDOWN_WARN_S * 1000 && state.clockRunning;
   const clockRatio = state.clockDurationMs > 0 ? Math.max(0, Math.min(1, state.clockRemainingMs / state.clockDurationMs)) : 1;
-  const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
-  const [flashId, setFlashId] = useState(0);
-  const [rolling, setRolling] = useState(false);
-  const previousChain = useRef(state.chainLength);
-
+  const urgency = state.clockRunning && state.clockRemainingMs <= config.COUNTDOWN_WARN_S * 1000
+    ? 1 - state.clockRemainingMs / (config.COUNTDOWN_WARN_S * 1000)
+    : 0;
+  const accent = PLAYER_COLORS[state.currentPlayer];
   const verdictKey = state.lastVerdict
     ? `${state.verdictShownAt ?? ""}:${state.lastVerdict.approved}:${state.lastVerdict.title}:${state.lastVerdict.artist}`
     : "";
 
-  useEffect(() => {
-    if (!verdictKey || !state.lastVerdict) return;
-    setFlash(state.lastVerdict.approved ? "ok" : "bad");
-    setFlashId((id) => id + 1);
-    const id = window.setTimeout(() => setFlash(null), 1400);
-    return () => window.clearTimeout(id);
-  }, [verdictKey]);
-
-  useEffect(() => {
-    if (state.chainLength > previousChain.current) {
-      setRolling(true);
-      const id = window.setTimeout(() => setRolling(false), 700);
-      previousChain.current = state.chainLength;
-      return () => window.clearTimeout(id);
-    }
-    previousChain.current = state.chainLength;
-  }, [state.chainLength]);
-
-  const screen = useMemo(() => state.phase, [state.phase]);
-
   if (authed === null) return <BootScreen />;
   if (!authed) return <PinScreen onReady={() => setAuthed(true)} />;
 
+  const stage = (
+    <Stage
+      slot={stageSlot}
+      phase={state.phase}
+      songs={state.chainSongs}
+      verdictKey={verdictKey}
+      rejected={Boolean(state.lastVerdict && !state.lastVerdict.approved)}
+      star={Boolean(state.lastVerdict?.star)}
+      accent={accent}
+      urgency={urgency}
+    />
+  );
+
+  let content: ReactElement;
+
   if (showSettings) {
-    return (
-      <main className="app menu">
-        <section className="panel stack settings narrow enter">
-          <h1 className="logo">LÅTKEDJAN</h1>
-          <label>Effektvolym <input type="range" min={0} max={1} step={0.05} value={settings.effectsVolume} onChange={(event) => setSettings({ ...settings, effectsVolume: Number(event.target.value) })} /></label>
-          <label>Röstvolym <input type="range" min={0} max={1} step={0.05} value={settings.voiceVolume} onChange={(event) => setSettings({ ...settings, voiceVolume: Number(event.target.value) })} /></label>
-          <label className="check"><input type="checkbox" checked={settings.effectsEnabled} onChange={(event) => setSettings({ ...settings, effectsEnabled: event.target.checked })} /> Ljudeffekter</label>
-          <label>Svårighet
-            <select value={settings.difficulty} onChange={(event) => setSettings({ ...settings, difficulty: event.target.value as Settings["difficulty"] })}>
-              <option value="latt">Lätt</option>
-              <option value="medel">Medel</option>
-              <option value="svar">Svår</option>
-              <option value="blandat">Blandat</option>
-            </select>
+    content = (
+      <main className="screen menu">
+        <section className="card narrow settings">
+          <Plate size="small" />
+          <h1 className="card-title">Inställningar</h1>
+          <label className="setting">
+            <span>Effektvolym</span>
+            <input type="range" min={0} max={1} step={0.05} value={settings.effectsVolume} onChange={(event) => setSettings({ ...settings, effectsVolume: Number(event.target.value) })} />
+          </label>
+          <label className="setting">
+            <span>Röstvolym</span>
+            <input type="range" min={0} max={1} step={0.05} value={settings.voiceVolume} onChange={(event) => setSettings({ ...settings, voiceVolume: Number(event.target.value) })} />
+          </label>
+          <label className="setting check">
+            <input type="checkbox" checked={settings.effectsEnabled} onChange={(event) => setSettings({ ...settings, effectsEnabled: event.target.checked })} />
+            <span>Ljudeffekter</span>
           </label>
           <p className="muted">
             Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
           </p>
-          <button className="big" onClick={() => { unlockAudio(); void speak("Hej! Så här låter domaren i Låtkedjan."); }}>
-            Testa rösten
-          </button>
-          <button className="big primary" onClick={() => setShowSettings(false)}>Klar</button>
+          <div className="key-row">
+            <button className="key" onClick={() => { unlockAudio(); void speak("Hej! Så här låter domaren i Låtkedjan."); }}>
+              Testa rösten
+            </button>
+            <button className="key primary" onClick={() => setShowSettings(false)}>
+              Klar
+            </button>
+          </div>
         </section>
       </main>
     );
-  }
-
-  if (screen === "start") {
-    return (
-      <main className="app menu">
-        <section className="panel stack narrow enter">
-          <h1 className="logo ignite">LÅTKEDJAN</h1>
-          <p className="lead">Två spelare, ett tema, fem liv. Föraren spelar med rösten.</p>
+  } else if (state.phase === "start") {
+    content = (
+      <main className="screen menu">
+        <section className="card narrow start">
+          <Plate />
+          <p className="lead">Två spelare, ett tema och fem liv. Säg en låt som passar innan den förra tar slut.</p>
+          <div className="name-strips">
+            {([0, 1] as const).map((index) => (
+              <label key={index} className="name-strip" style={{ ["--slot" as string]: PLAYER_COLORS[index] }}>
+                <span className="name-strip-label">Spelare {index + 1}</span>
+                <input
+                  className="name-strip-input"
+                  value={names[index]}
+                  onChange={(event) => setNames(index === 0 ? [event.target.value, names[1]] : [names[0], event.target.value])}
+                  aria-label={`Spelare ${index + 1}`}
+                />
+              </label>
+            ))}
+          </div>
+          <p className="record-line">
+            {state.record ? (
+              <>
+                Rekordet är <strong>{state.record.length}</strong> låtar i rad, temat {state.record.theme}.
+              </>
+            ) : (
+              "Inget rekord ännu."
+            )}
+          </p>
           <details className="howto">
             <summary>Så spelar ni</summary>
             <ol>
               <li>Slumpa ett tema eller hitta på ett eget.</li>
               <li>Tryck Svara och säg en låt som passar temat innan tiden tar slut.</li>
               <li>Be bilen spela låten och säg ”spelar” när den har börjat.</li>
-              <li>Fel låt, upprepning eller slut på tid kostar ett liv. En stilstjärna ger ett tillbaka.</li>
+              <li>Fel låt, en upprepning eller slut på tid kostar ett liv. En stilstjärna ger ett tillbaka.</li>
             </ol>
           </details>
-          <div className="players">
-            <label className="player-slot" style={{ ["--slot" as string]: "var(--player-a)" }}>
-              <span>Spelare 1</span>
-              <input value={names[0]} onChange={(event) => setNames([event.target.value, names[1]])} aria-label="Spelare 1" />
-            </label>
-            <label className="player-slot" style={{ ["--slot" as string]: "var(--player-b)" }}>
-              <span>Spelare 2</span>
-              <input value={names[1]} onChange={(event) => setNames([names[0], event.target.value])} aria-label="Spelare 2" />
-            </label>
-          </div>
-          <p className="muted record-line">
-            {state.record ? (
-              <>Rekord <strong>{state.record.length}</strong> låtar i kedjan, temat {state.record.theme}</>
-            ) : (
-              "Inget rekord ännu. Sätt det första."
-            )}
-          </p>
-          <div className="row">
-            <button className="big primary" onClick={() => void startTrip()}>Starta resa</button>
-            <button className="big" onClick={() => setShowSettings(true)}>Inställningar</button>
+          <div className="key-row">
+            <button className="key primary" onClick={() => void startTrip()}>
+              Starta resan
+            </button>
+            <button className="key" onClick={() => setShowSettings(true)}>
+              Inställningar
+            </button>
           </div>
         </section>
       </main>
     );
-  }
-
-  if (screen === "theme" || screen === "chain_broken") {
-    return (
-      <main className="app menu">
-        <section className="panel stack narrow enter">
-          <p className="brand">LÅTKEDJAN</p>
-          <p className="lead">{screen === "chain_broken" ? state.caption : "Nytt tema"}</p>
-          {state.newRecord ? <p className="stamp ok slam">NYTT REKORD</p> : null}
-          <div className="diff">
+  } else if (state.phase === "theme" || state.phase === "chain_broken") {
+    const broken = state.phase === "chain_broken";
+    content = (
+      <main className="screen menu">
+        <section className="card theme-picker">
+          <Plate size="small" />
+          {broken ? (
+            <div className="broken">
+              <p className="lead">{state.caption}</p>
+              {state.newRecord ? <p className="stamp ok">Nytt rekord</p> : null}
+            </div>
+          ) : (
+            <h1 className="card-title">Välj tema</h1>
+          )}
+          <div className="segmented" role="radiogroup" aria-label="Svårighet">
             {(["latt", "medel", "svar", "blandat"] as const).map((level) => (
-              <button key={level} className={`big ${settings.difficulty === level ? "on" : ""}`} onClick={() => setSettings({ ...settings, difficulty: level })}>
+              <button
+                key={level}
+                role="radio"
+                aria-checked={settings.difficulty === level}
+                className={`segment ${settings.difficulty === level ? "on" : ""}`}
+                onClick={() => setSettings({ ...settings, difficulty: level })}
+              >
                 {level === "latt" ? "Lätt" : level === "medel" ? "Medel" : level === "svar" ? "Svår" : "Blandat"}
               </button>
             ))}
           </div>
-          <button className={`big primary ${busy ? "shuffling" : ""}`} disabled={busy} onClick={() => void chooseRandomTheme()}>
-            <span className="dice" aria-hidden="true">⚄</span> {busy ? "Slumpar tema…" : "Slumpa tema"}
+          <div className="shuffle-window">
+            {busy ? <ThemeShuffle /> : <p className="shuffle idle">Slumpa fram nästa tema</p>}
+          </div>
+          <button className="key primary wide" disabled={busy} onClick={() => void chooseRandomTheme()}>
+            {busy ? "Slumpar…" : "Slumpa tema"}
           </button>
           <form
-            className="theme-custom"
+            className="custom-theme"
             onSubmit={(event) => {
               event.preventDefault();
               if (themeDraft.trim()) void submitCustomTheme(themeDraft.trim());
             }}
           >
-            <input value={themeDraft} onChange={(event) => setThemeDraft(event.target.value)} placeholder="Skriv ett eget tema" aria-label="Eget tema" />
-            <button className="big" type="submit" disabled={!themeDraft.trim()}>Använd</button>
-            <button className="big" type="button" onClick={() => startListening("theme")}>Säg temat</button>
+            <input className="field" value={themeDraft} onChange={(event) => setThemeDraft(event.target.value)} placeholder="Eller skriv ett eget tema" aria-label="Eget tema" />
+            <button className="key" type="submit" disabled={!themeDraft.trim()}>
+              Använd
+            </button>
+            <button className="key" type="button" onClick={() => startListening("theme")}>
+              Säg temat
+            </button>
           </form>
           {themeWarning ? (
-            <div className="stack">
-              <p className="caption">Det temat kan vara för smalt. Köra ändå?</p>
-              <div className="row">
-                <button className="big" onClick={() => {
-                  dispatch({ type: "THEME_READY", theme: { name: themeWarning, definition: `Låtar som passar temat ${themeWarning}.` }, now: Date.now() });
-                  setThemeWarning(null);
-                }}>Ja</button>
-                <button className="big" onClick={() => setThemeWarning(null)}>Nej</button>
+            <div className="warning">
+              <p>Temat ”{themeWarning}” kan vara för smalt. Vill ni köra ändå?</p>
+              <div className="key-row">
+                <button
+                  className="key"
+                  onClick={() => {
+                    dispatch({ type: "THEME_READY", theme: { name: themeWarning, definition: `Låtar som passar temat ${themeWarning}.` }, now: Date.now() });
+                    setThemeWarning(null);
+                  }}
+                >
+                  Kör ändå
+                </button>
+                <button className="key" onClick={() => setThemeWarning(null)}>
+                  Välj ett annat
+                </button>
               </div>
             </div>
           ) : null}
-          {screen === "chain_broken" ? <button className="big primary" onClick={() => dispatch({ type: "NEW_CHAIN", now: Date.now() })}>Ny kedja</button> : null}
-          <ConfirmButton className="big" confirmLabel="Tryck igen för att avsluta" onConfirm={() => void finishTrip()}>
-            Vi är framme
-          </ConfirmButton>
+          <div className="key-row">
+            {broken ? (
+              <button className="key" onClick={() => dispatch({ type: "NEW_CHAIN", now: Date.now() })}>
+                Ny kedja, samma tema
+              </button>
+            ) : null}
+            <ConfirmButton className="key quiet" confirmLabel="Tryck igen för att avsluta" onConfirm={() => void finishTrip()}>
+              Vi är framme
+            </ConfirmButton>
+          </div>
         </section>
       </main>
     );
-  }
-
-  if (screen === "summary") {
-    return (
-      <main className="app menu">
-        <section className="panel stack narrow enter">
-          <h1 className="logo ignite">LÅTKEDJAN</h1>
-          <p className="lead">{state.caption}</p>
-          {state.newRecord ? <p className="stamp ok slam">NYTT REKORD</p> : null}
-          <p className="muted">Kedjor: {state.chainsThisTrip}. Längsta kedja: {state.longestChainThisTrip}.</p>
-          <div className="summary-grid">
+  } else if (state.phase === "summary") {
+    content = (
+      <main className="screen menu">
+        <section className="card summary">
+          <Plate size="small" />
+          <h1 className="card-title">{state.caption}</h1>
+          {state.newRecord ? <p className="stamp ok">Nytt rekord</p> : null}
+          <p className="muted">
+            {countLabel(state.chainsThisTrip, "kedja", "kedjor")}. Längsta kedjan blev {state.longestChainThisTrip} {state.longestChainThisTrip === 1 ? "låt" : "låtar"}.
+          </p>
+          <div className="summary-players">
             {state.players.map((name, index) => {
               const stats = state.tripStats[index];
               return (
-                <article
-                  key={name}
-                  className="summary-card"
-                  style={{ ["--slot" as string]: index === 0 ? "var(--player-a)" : "var(--player-b)", ["--i" as string]: String(index) }}
-                >
+                <article key={`${index}-${name}`} className="summary-player" style={{ ["--slot" as string]: PLAYER_COLORS[index], ["--i" as string]: String(index) }}>
                   <h2>{name}</h2>
-                  <p className="stat-line"><strong><CountUp value={stats.approved} delay={300 + index * 200} /></strong> {stats.approved === 1 ? "godkänd" : "godkända"}</p>
-                  <p className="stat-line"><strong><CountUp value={stats.rejected} delay={450 + index * 200} /></strong> {stats.rejected === 1 ? "underkänd" : "underkända"}</p>
-                  <p className="stat-line"><strong><CountUp value={stats.stars} delay={600 + index * 200} /></strong> {stats.stars === 1 ? "stjärna" : "stjärnor"}</p>
-                  <p className="stat-small">{countLabel(stats.timeouts, "gång tiden tog slut", "gånger tiden tog slut")}, {countLabel(stats.repeats, "upprepning", "upprepningar")}</p>
+                  <dl>
+                    <div><dt>Godkända</dt><dd><CountUp value={stats.approved} delay={300 + index * 200} /></dd></div>
+                    <div><dt>Underkända</dt><dd><CountUp value={stats.rejected} delay={420 + index * 200} /></dd></div>
+                    <div><dt>Stjärnor</dt><dd><CountUp value={stats.stars} delay={540 + index * 200} /></dd></div>
+                  </dl>
+                  <p className="muted small">
+                    {countLabel(stats.timeouts, "gång tog tiden slut", "gånger tog tiden slut")}, {countLabel(stats.repeats, "upprepning", "upprepningar")}.
+                  </p>
                 </article>
               );
             })}
           </div>
           {state.tripSongs?.length ? (
-            <section className="trip-list" aria-label="Resans låtar">
+            <section className="trip-songs" aria-label="Resans låtar">
               <h2>Resans låtar</h2>
               <ol>
                 {state.tripSongs.map((song, index) => (
                   <li key={`${index}-${song.title}`} style={{ ["--i" as string]: String(index) }}>
-                    <b>{song.title}</b> <span>{song.artist}</span>
+                    <TitleStrip title={song.title} artist={song.artist} className="small" />
                   </li>
                 ))}
               </ol>
             </section>
           ) : null}
-          <button className="big primary" onClick={() => setState(initialState(state.record))}>Ny resa</button>
+          <button className="key primary wide" onClick={() => setState(initialState(state.record))}>
+            Ny resa
+          </button>
         </section>
+      </main>
+    );
+  } else {
+    const paused = state.phase === "paused";
+    const judging = state.phase === "judging" || state.phase === "confirming";
+    const showVerdict = Boolean(state.lastVerdict && state.verdictVisible && !judging);
+    const caption = showVerdict
+      ? ""
+      : state.caption &&
+      state.caption !== turnLabel(state.phase) &&
+      state.caption !== `Din tur, ${state.players[state.currentPlayer]}.` &&
+      state.caption !== "Domaren funderar" &&
+      state.caption !== "Lyssnar…" &&
+      state.caption !== state.theme?.name
+        ? state.caption
+        : state.phase === "turn"
+          ? "Tryck Svara och säg låten, eller skriv den."
+          : state.phase === "listening"
+            ? "Säg låten nu."
+            : state.phase === "theme_reveal"
+              ? "Gör er redo. Klockan startar strax."
+              : "";
+
+    let strip: ReactElement;
+    if (judging) {
+      strip = (
+        <TitleStrip title={submitted || "…"} className="current pending" typed>
+          <span className="strip-note">
+            Domaren lyssnar
+            <span className="dots"><i /><i /><i /></span>
+          </span>
+        </TitleStrip>
+      );
+    } else if (showVerdict && state.lastVerdict) {
+      strip = (
+        <TitleStrip
+          key={verdictKey}
+          title={state.lastVerdict.title}
+          artist={state.lastVerdict.artist}
+          className={`current ${state.lastVerdict.approved ? "approved" : "rejected"}`}
+        >
+          <span className={`stamp ${state.lastVerdict.approved ? "ok" : "bad"}`}>
+            {state.lastVerdict.approved ? "Godkänd" : "Underkänd"}
+            {state.lastVerdict.star ? " ★" : ""}
+          </span>
+          <span className="strip-note">{state.lastVerdict.reason}</span>
+        </TitleStrip>
+      );
+    } else if (state.phase === "turn" || state.phase === "listening") {
+      const listening = state.phase === "listening";
+      strip = (
+        <form
+          className={`strip current entry ${listening ? "listening" : ""}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!typed.trim()) return;
+            if (state.phase === "turn") dispatch({ type: "ANSWER", now: Date.now() });
+            void submitAnswer([typed.trim()]);
+            setTyped("");
+          }}
+        >
+          <input
+            className="entry-input"
+            value={listening && interim && interim !== "…" && !typed ? interim : typed}
+            onChange={(event) => setTyped(event.target.value)}
+            placeholder={listening ? "Lyssnar…" : "Skriv nästa låt här"}
+            aria-label="Skriv låten om rösten inte hörs"
+          />
+          {typed.trim() ? (
+            <button className="entry-send" type="submit" disabled={busy}>
+              Skicka
+            </button>
+          ) : listening ? (
+            <span className="meter-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+          ) : null}
+        </form>
+      );
+    } else {
+      strip = (
+        <div className="strip current empty">
+          <span className="strip-title">Nästa låt skrivs här</span>
+        </div>
+      );
+    }
+
+    content = (
+      <main
+        className={`screen game phase-${state.phase} ${paused ? "paused" : ""}`}
+        style={{ ["--player" as string]: accent }}
+      >
+        <header className="marquee">
+          <Plate size="small" />
+          <div className="marquee-theme">
+            <h1 className="theme-name">{state.theme?.name ?? "Låtkedjan"}</h1>
+            <p className="theme-definition">{state.theme?.definition}</p>
+          </div>
+          <dl className="meters">
+            <div className="meter">
+              <dt>Liv</dt>
+              <dd><Lamps lives={state.lives} max={config.MAX_LIVES} /></dd>
+            </div>
+            <div className="meter">
+              <dt>Kedja</dt>
+              <dd><Counter value={state.chainLength} /></dd>
+            </div>
+            <div className="meter">
+              <dt>Rekord</dt>
+              <dd><Counter value={state.record?.length ?? 0} /></dd>
+            </div>
+            <div className="meter">
+              <dt>Stjärnor</dt>
+              <dd className="stars">★ {state.starsEarned}</dd>
+            </div>
+          </dl>
+        </header>
+
+        <section className="floor">
+          <div className="window" ref={setStageSlot}>
+            <div className="glass" aria-hidden="true" />
+            {state.clockDurationMs > 0 ? <Timer seconds={seconds} ratio={clockRatio} warn={warn} judging={judging} /> : null}
+            {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
+              <p className="window-cue">
+                Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}
+              </p>
+            ) : null}
+            {paused ? (
+              <div className="pause-plate">
+                <span>Paus</span>
+              </div>
+            ) : null}
+          </div>
+
+          <aside className="console">
+            <div className="turn">
+              <p className="turn-label">{turnLabel(state.phase)}</p>
+              <p className="turn-name" key={state.currentPlayer}>
+                {state.players[state.currentPlayer]}
+              </p>
+            </div>
+            <div className="console-body">
+            {caption ? <p className="instruction">{caption}</p> : null}
+            {strip}
+            {notice ? (
+              <p className="notice" role="status" key={notice}>
+                {notice}
+              </p>
+            ) : null}
+            {state.phase === "confirming" ? (
+              <div className="key-row">
+                <button className="key" onClick={() => void confirmAnswer(true)}>Ja</button>
+                <button className="key" onClick={() => void confirmAnswer(false)}>Nej</button>
+              </div>
+            ) : null}
+            </div>
+            <div className="keys">
+              <button
+                className={`key primary answer-key ${state.phase === "listening" ? "listening" : ""}`}
+                disabled={state.phase !== "turn" && state.phase !== "listening"}
+                onClick={() => {
+                  setNotice(null);
+                  dispatch({ type: "ANSWER", now: Date.now() });
+                }}
+              >
+                {state.phase === "listening" ? (
+                  <span className="meter-bars light" aria-label="Lyssnar"><i /><i /><i /><i /><i /></span>
+                ) : (
+                  "Svara"
+                )}
+              </button>
+              <button
+                className={`key ${state.phase === "waiting_playing" ? "ready" : ""}`}
+                disabled={state.phase !== "waiting_playing"}
+                onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
+              >
+                Spelar
+              </button>
+              <button className={`key ${paused ? "ready" : ""}`} onClick={() => dispatch({ type: paused ? "RESUME" : "PAUSE", now: Date.now() })}>
+                {paused ? "Fortsätt" : "Paus"}
+              </button>
+              <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
+                Vi är framme
+              </ConfirmButton>
+            </div>
+          </aside>
+        </section>
+
+        <footer className="rack-bar">
+          <StripRack songs={state.chainSongs} />
+          <button className="gear" onClick={() => { cancelSpeech(); setShowSettings(true); }} aria-label="Inställningar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.7-1.7-.4a6.9 6.9 0 0 1-.6 1.5l1 1.4-1.6 1.6-1.4-1a6.9 6.9 0 0 1-1.5.6l-.4 1.7h-2.2l-.4-1.7a6.9 6.9 0 0 1-1.5-.6l-1.4 1-1.6-1.6 1-1.4a6.9 6.9 0 0 1-.6-1.5l-1.7-.4v-2.2l1.7-.4c.1-.5.3-1 .6-1.5l-1-1.4 1.6-1.6 1.4 1c.5-.3 1-.5 1.5-.6l.4-1.7h2.2l.4 1.7c.5.1 1 .3 1.5.6l1.4-1 1.6 1.6-1 1.4c.3.5.5 1 .6 1.5l1.7.4v2.2Z" />
+            </svg>
+          </button>
+        </footer>
       </main>
     );
   }
 
-  const spinning = state.phase === "turn" || state.phase === "listening" || state.phase === "waiting_playing" || state.phase === "theme_reveal";
-  const urgent = state.clockRunning && seconds <= config.COUNTDOWN_BEEP_S;
-  const paused = state.phase === "paused";
-
   return (
-    <main
-      className={`app game phase-${state.phase} ${paused ? "paused" : ""} ${flash === "bad" ? "jolt" : ""}`}
-      style={{ ["--player" as string]: playerColor, ["--clock" as string]: String(clockRatio) }}
-    >
-      <header className={`sign ${flash === "ok" ? "lit-ok" : ""} ${flash === "bad" ? "lit-bad" : ""}`}>
-        <div>
-          <p className="brand">LÅTKEDJAN</p>
-          <ThemeSign name={state.theme?.name ?? "Låtkedjan"} reveal={state.phase === "theme_reveal"} />
-          <p className="definition">{state.theme?.definition}</p>
-        </div>
-        <div className="scoreboard">
-          <div className="meter lives">
-            <span>Liv</span>
-            <Hearts lives={state.lives} max={config.MAX_LIVES} />
-          </div>
-          <div className={`meter stars ${flash === "ok" && state.lastVerdict?.star ? "twinkle" : ""}`}>
-            <span>Stjärnor</span>
-            <strong key={state.starsEarned}>★ {state.starsEarned}</strong>
-          </div>
-          <div className={`meter chain-window ${rolling ? "roll" : ""}`}>
-            <span>Kedja</span>
-            <strong key={state.chainLength}>{String(state.chainLength).padStart(2, "0")}</strong>
-            {rolling ? <em className="plus-one" aria-hidden="true">+1</em> : null}
-          </div>
-          <div className="meter">
-            <span>Rekord</span>
-            <strong>{String(state.record?.length ?? 0).padStart(2, "0")}</strong>
-          </div>
-        </div>
-      </header>
-      <section className="stage">
-        <div className="vinyl-wrap">
-          <div className="deck">
-            <svg className={`ring ${warn ? "warn" : ""} ${urgent ? "urgent" : ""}`} viewBox="0 0 100 100" aria-hidden="true">
-              <circle className="ring-track" cx="50" cy="50" r="47" />
-              <circle className="ring-fill" cx="50" cy="50" r="47" pathLength="100" style={{ strokeDashoffset: 100 - clockRatio * 100 }} />
-            </svg>
-            <div className={`vinyl ${spinning ? "" : "still"} ${warn ? "fast" : ""} ${state.phase === "chain_broken" ? "brake" : ""}`}>
-              <div className={`label ${urgent ? "beat" : ""}`} key={urgent ? seconds : "label"}>
-                {state.phase === "judging" ? (
-                  <span className="dots" aria-label="Domaren funderar"><i /><i /><i /></span>
-                ) : (
-                  seconds
-                )}
-              </div>
-            </div>
-            <Tonearm lifted={state.phase === "judging" || state.phase === "paused"} />
-          </div>
-        </div>
-        <div className="center">
-          <div className="turn-head">
-            <div>
-              <p className="turn-label">{turnLabel(state.phase)}</p>
-              <p className="player-name" key={state.currentPlayer}>{state.players[state.currentPlayer]}</p>
-            </div>
-            <div className={`mini-clock ${warn ? "warn" : ""}`} aria-hidden="true">
-              {state.phase === "judging" ? <span className="dots"><i /><i /><i /></span> : seconds}
-            </div>
-          </div>
-          {state.lastVerdict && state.verdictVisible ? (
-            <p key={flashId} className={`stamp slam ${state.lastVerdict.approved ? "ok" : "bad"}`}>
-              {state.lastVerdict.approved ? "GODKÄNT" : "UNDERKÄNT"}
-              {state.lastVerdict.star ? " ★" : ""}
-            </p>
-          ) : null}
-          {flash === "ok" ? <NoteBurst key={flashId} star={Boolean(state.lastVerdict?.star)} /> : null}
-          {state.caption && state.caption !== turnLabel(state.phase) && state.caption !== `Din tur, ${state.players[state.currentPlayer]}.` && state.caption !== "Domaren funderar" && state.caption !== "Lyssnar…" ? (
-            <p className="caption">{state.caption}</p>
-          ) : null}
-          <p className="live">{interim}</p>
-          {notice ? (
-            <p className="notice" role="status" key={notice}>
-              {notice}
-            </p>
-          ) : null}
-          {!speechAvailable() || state.phase === "listening" || state.phase === "turn" ? (
-            <form
-              className="answer-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!typed.trim()) return;
-                if (state.phase === "turn") dispatch({ type: "ANSWER", now: Date.now() });
-                void submitAnswer([typed.trim()]);
-                setTyped("");
-              }}
-            >
-              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Skriv låten" aria-label="Skriv låten om rösten inte hörs" />
-              <button className="big" type="submit" disabled={!typed.trim() || busy}>Skicka</button>
-            </form>
-          ) : null}
-          {state.phase === "confirming" ? (
-            <div className="row">
-              <button className="big" onClick={() => void confirmAnswer(true)}>Ja</button>
-              <button className="big" onClick={() => void confirmAnswer(false)}>Nej</button>
-            </div>
-          ) : null}
-        </div>
-        <aside className="rail">
-          <button
-            className={`primary ${state.phase === "listening" ? "listening" : ""}`}
-            disabled={state.phase !== "turn" && state.phase !== "listening"}
-            onClick={() => {
-              setNotice(null);
-              dispatch({ type: "ANSWER", now: Date.now() });
-            }}
-          >
-            {state.phase === "listening" ? (
-              <span className="eq" aria-label="Lyssnar">
-                <i /><i /><i /><i /><i />
-              </span>
-            ) : (
-              "Svara"
-            )}
-          </button>
-          <button
-            className={state.phase === "waiting_playing" ? "nudge" : ""}
-            disabled={state.phase !== "waiting_playing"}
-            onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
-          >
-            Spelar
-          </button>
-          <button className={paused ? "resume" : ""} onClick={() => dispatch({ type: paused ? "RESUME" : "PAUSE", now: Date.now() })}>
-            {paused ? "Fortsätt" : "Paus"}
-          </button>
-          <ConfirmButton confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
-            Vi är framme
-          </ConfirmButton>
-        </aside>
-      </section>
-      {paused ? (
-        <div className="pause-sign" aria-hidden="true">
-          <span>PAUS</span>
-        </div>
-      ) : null}
-      <footer className="footer">
-        <ChainStrip songs={state.chainSongs} />
-        <button className="settings-link" onClick={() => { cancelSpeech(); setShowSettings(true); }}>Inställningar</button>
-      </footer>
-    </main>
+    <>
+      {stage}
+      {content}
+    </>
   );
 }
