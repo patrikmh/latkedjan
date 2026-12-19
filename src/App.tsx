@@ -92,8 +92,8 @@ function SpikeGate() {
 
 function Plate({ size = "large" }: { size?: "large" | "small" }) {
   return (
-    <p className={`plate ${size}`}>
-      <span>Låtkedjan</span>
+    <p className={`plate ${size}`} aria-label="Låtkedjan">
+      <span aria-hidden="true">Låtkedjan</span>
     </p>
   );
 }
@@ -893,7 +893,7 @@ function Game() {
 
           <aside className="console">
             <div className="turn">
-              <p className="turn-label">{turnLabel(state.phase)}</p>
+              <p className="turn-label header-card" key={turnLabel(state.phase)}>{turnLabel(state.phase)}</p>
               <p className="turn-name" key={state.currentPlayer}>
                 {state.players[state.currentPlayer]}
               </p>
