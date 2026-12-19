@@ -418,4 +418,14 @@ describe("rules engine", () => {
     expect(restored.verdictVisible).toBe(false);
     expect(restored.lastVerdict?.title).toBe("Roxanne");
   });
+
+  it("keeps every approved song of the trip across chains", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      { type: "VERDICT", song: roxanne, approved: true, star: false, reason: "Ok", now: 2_500 },
+    ]);
+    expect(state.tripSongs.map((song) => song.title)).toEqual(["Roxanne"]);
+  });
 });

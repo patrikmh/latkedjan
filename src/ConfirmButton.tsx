@@ -1,0 +1,41 @@
+import { useEffect, useState, type ReactNode } from "react";
+
+/**
+ * A button that needs a second tap within a few seconds. Used for actions that
+ * end the trip, so a bump in the road does not end the game.
+ */
+export function ConfirmButton({
+  children,
+  confirmLabel,
+  onConfirm,
+  className = "",
+}: {
+  children: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  className?: string;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [armed]);
+  return (
+    <button
+      type="button"
+      className={`${className} confirm-button ${armed ? "armed" : ""}`.trim()}
+      aria-live="polite"
+      onClick={() => {
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else {
+          setArmed(true);
+        }
+      }}
+    >
+      {armed ? confirmLabel : children}
+    </button>
+  );
+}

@@ -64,6 +64,7 @@ export function initialState(record: GameState["record"] = null): GameState {
     revealStartedAt: null,
     playingWaitStartedAt: null,
     playingReminded: false,
+    tripSongs: [],
   };
 }
 
@@ -213,6 +214,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       );
     }
     if (restored.verdictShownAt === undefined) restored.verdictShownAt = null;
+    if (!Array.isArray(restored.tripSongs)) restored.tripSongs = [...(restored.chainSongs ?? [])];
     if (restored.lastVerdict && !restored.lastVerdict.approved) restored.verdictVisible = false;
     if (restored.phase !== "start" && restored.phase !== "summary") {
       restored.resumePhase = restored.phase === "paused" ? restored.resumePhase : restored.phase;
@@ -527,46 +529,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       return { state, effects };
     }
 
-    state.chainSongs.push(song);
-    state.chainLength += 1;
-    state.tripStats[state.currentPlayer].approved += 1;
-    let awardedStar = false;
-    if (star) {
-      state.tripStats[state.currentPlayer].stars += 1;
-      state.starsEarned += 1;
-      if (state.lives < config.MAX_LIVES) {
-        state.lives += 1;
-        awardedStar = true;
-      }
-    }
-    state.playingSong = song;
-    const nextClock = clampClockMs(song.lengthMs, config);
-    state.clockDurationMs = nextClock;
-    state.clockRemainingMs = nextClock;
-    state.lastVerdict = {
-      title: song.title,
-      artist: song.artist,
-      reason,
-      approved: true,
-      star: awardedStar || star,
-    };
-    showVerdict(state, event.now);
-    state.phase = "waiting_playing";
-    state.clockRunning = false;
-    state.playingWaitStartedAt = event.now;
-    state.playingReminded = false;
-    const short = reason.replace(/[.!]+$/u, "");
-    state.caption = `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`;
-    effects.push({ type: "sound", name: "approved" });
-    effects.push({
-      type: "speak",
-      text: `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`,
-    });
-    if (star) {
-      effects.push({ type: "sound", name: "star" });
-      effects.push({ type: "speak", text: "Stilstjärna! Ni får ett liv tillbaka." });
-    }
-    effects.push({ type: "listen", mode: "playing" });
+    approveSong(state, config, song, star, reason, event.now, effects);
     return { state, effects };
   }
 
@@ -576,6 +539,58 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
   }
 
   return { state: prev, effects };
+}
+
+function approveSong(
+  state: GameState,
+  config: GameConfig,
+  song: SongRef,
+  star: boolean,
+  reason: string,
+  now: number,
+  effects: Effect[],
+): void {
+  state.chainSongs.push(song);
+  state.tripSongs.push(song);
+  state.chainLength += 1;
+  state.tripStats[state.currentPlayer].approved += 1;
+  let awardedStar = false;
+  if (star) {
+    state.tripStats[state.currentPlayer].stars += 1;
+    state.starsEarned += 1;
+    if (state.lives < config.MAX_LIVES) {
+      state.lives += 1;
+      awardedStar = true;
+    }
+  }
+  state.playingSong = song;
+  const nextClock = clampClockMs(song.lengthMs, config);
+  state.clockDurationMs = nextClock;
+  state.clockRemainingMs = nextClock;
+  state.lastVerdict = {
+    title: song.title,
+    artist: song.artist,
+    reason,
+    approved: true,
+    star: awardedStar || star,
+  };
+  showVerdict(state, now);
+  state.phase = "waiting_playing";
+  state.clockRunning = false;
+  state.playingWaitStartedAt = now;
+  state.playingReminded = false;
+  const short = reason.replace(/[.!]+$/u, "");
+  state.caption = `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`;
+  effects.push({ type: "sound", name: "approved" });
+  effects.push({
+    type: "speak",
+    text: `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`,
+  });
+  if (star) {
+    effects.push({ type: "sound", name: "star" });
+    effects.push({ type: "speak", text: "Stilstjärna! Ni får ett liv tillbaka." });
+  }
+  effects.push({ type: "listen", mode: "playing" });
 }
 
 export function snapshotForStorage(state: GameState): GameState {

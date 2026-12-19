@@ -107,6 +107,8 @@ export interface GameState {
   revealStartedAt: number | null;
   playingWaitStartedAt: number | null;
   playingReminded: boolean;
+  /** Every approved song this trip, across chains, for the summary. */
+  tripSongs: SongRef[];
 }
 
 export type GameEvent =
