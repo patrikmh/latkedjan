@@ -1956,3 +1956,103 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 @media (prefers-reduced-motion: reduce) {
   .neon-sign, .neon-sign .tube-surge { animation: none; }
 }
+
+/* =====================================================================
+   Selector keys: thick plastic caps, a little worn, with a paper slip
+   underneath and the label written by hand on it.
+   ===================================================================== */
+@font-face {
+  font-family: "LK Hand";
+  src: url("./fonts/hand-500.woff") format("woff");
+  font-weight: 100 900;
+  font-display: swap;
+}
+.keys .key {
+  display: grid;
+  place-items: center;
+  padding: 10px 12px 12px;
+  text-shadow: none;
+  border-radius: 12px;
+  /* Tinted plastic, darker at the foot where it is thickest. */
+  background: linear-gradient(180deg, #f3c97a 0%, #e2a84e 55%, #b97a2a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 244, 214, 0.75),
+    inset 0 -5px 0 rgba(110, 62, 12, 0.5),
+    inset 0 0 0 1px rgba(90, 50, 10, 0.45),
+    0 5px 0 #3a2610,
+    0 0 22px rgba(255, 181, 71, 0.18),
+    0 9px 16px rgba(0, 0, 0, 0.55);
+}
+.keys .key.primary { background: linear-gradient(180deg, #e2584a 0%, #b81c22 55%, #7c0c13 100%); }
+.keys .key.quiet { background: linear-gradient(180deg, #4a4f5a 0%, #2c3038 60%, #1b1e24 100%); }
+/* The paper slip under the plastic, handwritten in ink, never quite straight. */
+.keys .key-label {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 16px 6px;
+  border-radius: 3px;
+  font-family: "LK Hand", "Brush Script MT", cursive;
+  font-weight: 500;
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: #1f2a52;
+  text-shadow: 0 0 0.6px rgba(31, 42, 82, 0.7);
+  background:
+    linear-gradient(transparent calc(100% - 9px), rgba(150, 40, 40, 0.28) calc(100% - 9px), rgba(150, 40, 40, 0.28) calc(100% - 8px), transparent calc(100% - 8px)),
+    radial-gradient(ellipse at 15% 85%, rgba(140, 100, 40, 0.22), transparent 45%),
+    radial-gradient(ellipse at 90% 15%, rgba(140, 100, 40, 0.16), transparent 40%),
+    linear-gradient(180deg, #f8f0dc, #ecdfbf);
+  box-shadow: 0 1px 1.5px rgba(40, 20, 0, 0.45), inset 0 0 0 1px rgba(120, 90, 40, 0.18);
+  transform: rotate(var(--tilt, -0.8deg));
+  white-space: nowrap;
+}
+.keys .key:nth-child(3) .key-label { --tilt: 1.1deg; }
+.keys .key:nth-child(4) .key-label { --tilt: -1.4deg; }
+.keys .key:nth-child(5) .key-label { --tilt: 0.7deg; }
+.keys .answer-key .key-label { --tilt: -0.6deg; font-size: 52px; padding: 2px 26px 8px; }
+.keys .key.quiet .key-label { white-space: normal; text-align: center; font-size: 38px; }
+/* The plastic on top: a hard gloss, a soft sheen, scratches and grime in the corners. */
+.keys .key::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 34%, rgba(255, 255, 255, 0) 36%),
+    linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, 0.16) 44%, transparent 56%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22120%22%20viewBox%3D%220%200%20200%20120%22%3E%3Cline%20x1%3D%2264.8%22%20y1%3D%2218.1%22%20x2%3D%2289.9%22%20y2%3D%224.0%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.28%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2273.1%22%20y1%3D%227.0%22%20x2%3D%2293.7%22%20y2%3D%22-5.8%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.26%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2214.0%22%20y1%3D%2210.9%22%20x2%3D%2233.9%22%20y2%3D%2219.1%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.18%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2244.6%22%20y1%3D%2275.3%22%20x2%3D%2282.8%22%20y2%3D%2278.8%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.25%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%22195.3%22%20y1%3D%225.6%22%20x2%3D%22229.6%22%20y2%3D%22-3.3%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.19%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2223.6%22%20y1%3D%2237.0%22%20x2%3D%2255.2%22%20y2%3D%2224.3%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.30%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%22127.8%22%20y1%3D%2244.7%22%20x2%3D%22149.9%22%20y2%3D%2231.9%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.16%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2241.2%22%20y1%3D%2281.6%22%20x2%3D%2262.3%22%20y2%3D%2276.9%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.30%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2290.6%22%20y1%3D%2236.0%22%20x2%3D%22123.1%22%20y2%3D%2243.9%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.21%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%22114.9%22%20y1%3D%2263.0%22%20x2%3D%22149.5%22%20y2%3D%2272.8%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.22%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%22196.0%22%20y1%3D%2214.2%22%20x2%3D%22216.4%22%20y2%3D%2220.7%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.19%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2297.8%22%20y1%3D%224.7%22%20x2%3D%22125.7%22%20y2%3D%2213.9%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.29%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%22175.1%22%20y1%3D%2237.6%22%20x2%3D%22205.2%22%20y2%3D%2241.1%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.29%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Cline%20x1%3D%2291.2%22%20y1%3D%22100.8%22%20x2%3D%22129.5%22%20y2%3D%2299.6%22%20stroke%3D%22white%22%20stroke-opacity%3D%220.32%22%20stroke-width%3D%220.6%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2212.1%22%20cy%3D%2284.2%22%20r%3D%220.69%22%20fill%3D%22white%22%20fill-opacity%3D%220.25%22/%3E%3Ccircle%20cx%3D%22164.4%22%20cy%3D%2234.2%22%20r%3D%220.53%22%20fill%3D%22white%22%20fill-opacity%3D%220.19%22/%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%2255.4%22%20r%3D%220.40%22%20fill%3D%22white%22%20fill-opacity%3D%220.10%22/%3E%3Ccircle%20cx%3D%2211.8%22%20cy%3D%2292.2%22%20r%3D%220.38%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22/%3E%3Ccircle%20cx%3D%2278.2%22%20cy%3D%22104.6%22%20r%3D%220.35%22%20fill%3D%22white%22%20fill-opacity%3D%220.16%22/%3E%3Ccircle%20cx%3D%22109.9%22%20cy%3D%22106.0%22%20r%3D%220.79%22%20fill%3D%22white%22%20fill-opacity%3D%220.23%22/%3E%3Ccircle%20cx%3D%2255.7%22%20cy%3D%2249.8%22%20r%3D%220.52%22%20fill%3D%22white%22%20fill-opacity%3D%220.23%22/%3E%3Ccircle%20cx%3D%22191.5%22%20cy%3D%2218.1%22%20r%3D%220.41%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22/%3E%3Ccircle%20cx%3D%2246.7%22%20cy%3D%2258.2%22%20r%3D%220.65%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22/%3E%3Ccircle%20cx%3D%220.8%22%20cy%3D%2250.3%22%20r%3D%220.52%22%20fill%3D%22white%22%20fill-opacity%3D%220.18%22/%3E%3Ccircle%20cx%3D%22190.6%22%20cy%3D%2282.9%22%20r%3D%220.61%22%20fill%3D%22white%22%20fill-opacity%3D%220.18%22/%3E%3Ccircle%20cx%3D%22135.2%22%20cy%3D%226.5%22%20r%3D%220.84%22%20fill%3D%22white%22%20fill-opacity%3D%220.21%22/%3E%3Ccircle%20cx%3D%22174.9%22%20cy%3D%2295.7%22%20r%3D%220.54%22%20fill%3D%22white%22%20fill-opacity%3D%220.15%22/%3E%3Ccircle%20cx%3D%2220.7%22%20cy%3D%2276.1%22%20r%3D%220.34%22%20fill%3D%22white%22%20fill-opacity%3D%220.09%22/%3E%3Ccircle%20cx%3D%2241.8%22%20cy%3D%2219.5%22%20r%3D%220.50%22%20fill%3D%22white%22%20fill-opacity%3D%220.09%22/%3E%3Ccircle%20cx%3D%220.0%22%20cy%3D%2218.2%22%20r%3D%220.36%22%20fill%3D%22white%22%20fill-opacity%3D%220.14%22/%3E%3Ccircle%20cx%3D%225.1%22%20cy%3D%22104.9%22%20r%3D%220.67%22%20fill%3D%22white%22%20fill-opacity%3D%220.11%22/%3E%3Ccircle%20cx%3D%2250.5%22%20cy%3D%2241.7%22%20r%3D%220.52%22%20fill%3D%22white%22%20fill-opacity%3D%220.10%22/%3E%3Ccircle%20cx%3D%22169.8%22%20cy%3D%22119.2%22%20r%3D%220.58%22%20fill%3D%22white%22%20fill-opacity%3D%220.16%22/%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%2212.3%22%20r%3D%220.51%22%20fill%3D%22white%22%20fill-opacity%3D%220.13%22/%3E%3Ccircle%20cx%3D%22165.8%22%20cy%3D%2219.4%22%20r%3D%220.31%22%20fill%3D%22white%22%20fill-opacity%3D%220.24%22/%3E%3Ccircle%20cx%3D%22105.7%22%20cy%3D%2217.6%22%20r%3D%220.63%22%20fill%3D%22white%22%20fill-opacity%3D%220.08%22/%3E%3Ccircle%20cx%3D%22105.6%22%20cy%3D%22117.4%22%20r%3D%220.82%22%20fill%3D%22white%22%20fill-opacity%3D%220.20%22/%3E%3Ccircle%20cx%3D%2252.2%22%20cy%3D%2244.0%22%20r%3D%220.40%22%20fill%3D%22white%22%20fill-opacity%3D%220.21%22/%3E%3Ccircle%20cx%3D%22106.5%22%20cy%3D%2293.5%22%20r%3D%220.50%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22/%3E%3Ccircle%20cx%3D%22162.3%22%20cy%3D%22118.2%22%20r%3D%220.81%22%20fill%3D%22white%22%20fill-opacity%3D%220.22%22/%3E%3Ccircle%20cx%3D%22163.7%22%20cy%3D%2288.8%22%20r%3D%220.44%22%20fill%3D%22white%22%20fill-opacity%3D%220.17%22/%3E%3Ccircle%20cx%3D%2271.1%22%20cy%3D%223.5%22%20r%3D%220.32%22%20fill%3D%22white%22%20fill-opacity%3D%220.13%22/%3E%3Ccircle%20cx%3D%2251.8%22%20cy%3D%2283.1%22%20r%3D%220.87%22%20fill%3D%22white%22%20fill-opacity%3D%220.16%22/%3E%3Ccircle%20cx%3D%22187.4%22%20cy%3D%22118.6%22%20r%3D%220.87%22%20fill%3D%22white%22%20fill-opacity%3D%220.14%22/%3E%3C/svg%3E") 0 0 / 200px 120px,
+    radial-gradient(ellipse at 6% 94%, rgba(50, 28, 6, 0.38), transparent 30%),
+    radial-gradient(ellipse at 96% 8%, rgba(50, 28, 6, 0.26), transparent 26%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -8px 12px rgba(60, 30, 0, 0.22);
+}
+.keys .key:nth-child(odd)::after { background-position: 0 0, 0 0, 90px 40px, 0 0, 0 0; }
+/* Pressed: the cap sinks and the paper comes closer to the light. */
+.keys .key:active:not(:disabled) .key-label { filter: brightness(1.08); }
+/* Unlit keys: the paper is still readable, just in the dark. */
+.keys .key:disabled .key-label { filter: brightness(0.9) saturate(0.6); }
+/* Armed "Vi är framme" keeps its draining bar instead of the gloss. */
+.keys .key.confirm-button.armed::after {
+  inset: auto 0 0 0;
+  height: 6px;
+  border-radius: 0 0 12px 12px;
+  background: rgba(42, 26, 16, 0.6);
+  box-shadow: none;
+  transform-origin: left;
+  animation: drain 3.5s linear forwards;
+}
+@media (max-height: 820px) {
+  .keys .key-label { font-size: 36px; }
+  .keys .answer-key .key-label { font-size: 44px; }
+  .keys .key.quiet .key-label { font-size: 30px; }
+}
+.keys .key:not(.answer-key) .key-label { font-size: 38px; padding: 2px 10px 5px; }
+.keys .key.quiet .key-label { font-size: 32px; padding: 3px 10px 6px; }
+@media (max-height: 820px) {
+  .keys .key:not(.answer-key) .key-label { font-size: 32px; padding: 2px 8px 4px; }
+  .keys .key.quiet .key-label { font-size: 26px; }
+}

@@ -35,7 +35,7 @@ export function ConfirmButton({
         }
       }}
     >
-      {armed ? confirmLabel : children}
+      <span className="key-label">{armed ? confirmLabel : children}</span>
     </button>
   );
 }

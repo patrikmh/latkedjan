@@ -1183,7 +1183,7 @@ function Game() {
                 {state.phase === "listening" ? (
                   <span className="meter-bars light" aria-label="Lyssnar"><i /><i /><i /><i /><i /></span>
                 ) : (
-                  "Svara"
+                  <span className="key-label">Svara</span>
                 )}
               </button>
               <button
@@ -1191,7 +1191,7 @@ function Game() {
                 disabled={state.phase !== "waiting_playing"}
                 onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
               >
-                Spelar
+                <span className="key-label">Spelar</span>
               </button>
               <button
                 className={`key ${paused ? "ready" : ""}`}
@@ -1201,7 +1201,7 @@ function Game() {
                   else pauseGame();
                 }}
               >
-                {paused ? "Fortsätt" : "Paus"}
+                <span className="key-label">{paused ? "Fortsätt" : "Paus"}</span>
               </button>
               <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
                 Vi är framme
