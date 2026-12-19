@@ -1,10 +1,10 @@
 # Typsnitt
 
-Inbäddade och avgränsade till latinska tecken (inklusive å, ä, ö) med `fontTools.subset`.
+Montserrat i fyra vikter (500, 600, 700, 800), utdragna ur den variabla versionen och
+avgränsade till latinska tecken (inklusive å, ä, ö) med `fontTools`.
 
 | Fil | Typsnitt | Licens |
 | --- | --- | --- |
-| `anton-400.woff` | Anton | SIL Open Font License 1.1 (`OFL-Anton.txt`) |
-| `fira-400/500/600.woff` | Fira Sans | SIL Open Font License 1.1 (`OFL-FiraSans.txt`) |
-| `typewriter-700.woff` | TeX Gyre Cursor Bold | GUST Font License (`GUST-FONT-LICENSE.txt`) |
-| `script-500.woff` | TeX Gyre Chorus Medium Italic | GUST Font License (`GUST-FONT-LICENSE.txt`) |
+| `montserrat-500/600/700/800.woff` | Montserrat | SIL Open Font License 1.1 (`OFL-Montserrat.txt`) |
+
+Loggan är ingen font: neonskylten ritas som SVG-rör i `src/ui.tsx`.

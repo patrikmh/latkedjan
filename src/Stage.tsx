@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Phase, SongRef } from "../shared/types.ts";
 import type { Jukebox } from "./jukebox2d.ts";
+import { signalSign } from "./ui.tsx";
 
 /**
  * The jukebox behind the interface. One fixed canvas for the whole app: on menus it
@@ -13,6 +14,7 @@ function flashSlot(slot: HTMLElement | null, kind: "ok" | "bad" | "milestone") {
   slot.dataset.flash = "";
   void slot.offsetWidth;
   slot.dataset.flash = kind;
+  if (kind !== "bad") window.setTimeout(() => signalSign(kind === "milestone" ? "chase" : "flash"), 1100);
   window.setTimeout(() => {
     if (slot.dataset.flash === kind) delete slot.dataset.flash;
   }, 2600);
@@ -27,6 +29,8 @@ export function Stage({
   star,
   accent,
   urgency,
+  progress = null,
+  artwork = null,
 }: {
   slot: HTMLElement | null;
   phase: Phase;
@@ -36,6 +40,8 @@ export function Stage({
   star: boolean;
   accent: string;
   urgency: number;
+  progress?: number | null;
+  artwork?: { key: string; url: string } | null;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -92,11 +98,21 @@ export function Stage({
         box.style.height = `${window.innerHeight}px`;
       }
     };
+    // A new place (menu ↔ game) is a cut with a short fade, never a slide across the interface.
+    box.style.transition = "none";
+    box.style.opacity = "0";
     place();
+    const fade = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        box.style.transition = "opacity 0.45s ease";
+        box.style.opacity = "1";
+      }),
+    );
     const observer = new ResizeObserver(place);
     if (slot) observer.observe(slot);
     window.addEventListener("resize", place);
     return () => {
+      cancelAnimationFrame(fade);
       observer.disconnect();
       window.removeEventListener("resize", place);
     };
@@ -127,6 +143,14 @@ export function Stage({
   useEffect(() => {
     jukeboxRef.current?.setUrgency(urgency);
   }, [urgency, status]);
+
+  useEffect(() => {
+    jukeboxRef.current?.setProgress(progress);
+  }, [progress, status]);
+
+  useEffect(() => {
+    if (artwork) jukeboxRef.current?.setArtwork(artwork.key, artwork.url);
+  }, [artwork?.key, artwork?.url, status]);
 
   // A longer chain means a new approved record: pick it. A shorter one is a new chain.
   useEffect(() => {

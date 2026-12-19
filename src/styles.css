@@ -1,40 +1,47 @@
-/* Låtkedjan — an old jukebox at night: walnut, brass, chrome and ivory.
-   The 3D mechanism is the hero; everything around it stays quiet. */
+/* Låtkedjan — a jukebox at night for a car screen: graphite, neon tubes and amber keys.
+   Montserrat throughout, the name as a neon sign drawn in SVG. */
 
 @font-face {
+  font-family: "LK Sans";
+  src: url("./fonts/montserrat-500.woff") format("woff");
+  font-weight: 100 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LK Sans";
+  src: url("./fonts/montserrat-600.woff") format("woff");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LK Sans";
+  src: url("./fonts/montserrat-700.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LK Sans";
+  src: url("./fonts/montserrat-800.woff") format("woff");
+  font-weight: 800 900;
+  font-display: swap;
+}
+/* Older names in the styles all resolve to the same family. */
+@font-face {
   font-family: "LK Display";
-  src: url("./fonts/anton-400.woff") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/fira-400.woff") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/fira-500.woff") format("woff");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/fira-600.woff") format("woff");
-  font-weight: 600 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Script";
-  src: url("./fonts/script-500.woff") format("woff");
-  font-weight: 400 700;
+  src: url("./fonts/montserrat-800.woff") format("woff");
+  font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: "LK Typewriter";
-  src: url("./fonts/typewriter-700.woff") format("woff");
-  font-weight: 400 700;
+  src: url("./fonts/montserrat-700.woff") format("woff");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LK Script";
+  src: url("./fonts/montserrat-700.woff") format("woff");
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -1716,3 +1723,206 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .plate.large { font-size: clamp(64px, 7vw, 104px); justify-self: center; }
 .window-cue { background: rgba(7, 8, 11, 0.86); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(6px); color: #fff; }
 @media (max-height: 760px) { .keys .key:not(.answer-key) { font-size: 28px; padding: 0 6px; } }
+
+/* =====================================================================
+   Round 3: the neon sign, neon hearts, a calmer theme line, the
+   now-playing card and the fixes from the picky end-to-end run.
+   ===================================================================== */
+
+/* ---------- the neon sign: capitals in bent glass tubes ---------- */
+.neon-sign { margin: 0; display: block; line-height: 0; justify-self: start; }
+.neon-sign svg { display: block; height: 100%; width: auto; overflow: visible; }
+.neon-sign.small { height: 54px; }
+.neon-sign.large { height: clamp(92px, 10vw, 136px); justify-self: center; margin: 4px 0 6px; }
+.neon-sign path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.neon-sign .tube-off { stroke: #3b2030; stroke-width: 10; }
+.neon-sign .tube { stroke: var(--neon-pink); stroke-width: 9; }
+.neon-sign .tube-core { stroke: #ffe4f2; stroke-width: 3.4; }
+.neon-sign .tube-spark { stroke: #fff; stroke-width: 5; stroke-dasharray: 9 91; stroke-dashoffset: 100; opacity: 0; }
+.neon-sign svg {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 7px var(--neon-pink)) drop-shadow(0 0 20px rgba(255, 79, 163, 0.55));
+  animation: sign-hum 5.5s ease-in-out infinite;
+}
+/* A spark of current runs through the letters one after another, every few seconds. */
+.neon-sign .tube-spark { animation: tube-spark 8s linear infinite; animation-delay: calc(2.4s + var(--i) * 0.14s); }
+/* The worn J stutters now and then, like a tube about to go. */
+.neon-sign .neon-letter.worn { animation: tube-worn 9.5s steps(1, end) infinite 3s; }
+/* First time on screen: the letters light one by one, each with a short stutter. */
+.neon-sign.igniting .tube,
+.neon-sign.igniting .tube-core { animation: tube-ignite 1.1s steps(1, end) both; animation-delay: calc(0.25s + var(--i) * 0.12s); }
+.neon-sign.igniting svg { animation: sign-warm 2.4s ease-out both; }
+/* An approved record: the sign flares. Every fifth: the light chases across the letters. */
+.neon-sign.flash svg { animation: sign-flash 0.9s var(--ease) both; }
+.neon-sign.chase .tube-core { animation: tube-chase 0.5s steps(1, end) 3 both; animation-delay: calc(var(--i) * 0.06s); }
+
+@keyframes tube-spark {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  0.5% { opacity: 1; }
+  7% { stroke-dashoffset: 0; opacity: 1; }
+  7.5%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes tube-worn {
+  0%, 58%, 100% { opacity: 1; }
+  59% { opacity: 0.12; }
+  60% { opacity: 1; }
+  61% { opacity: 0.3; }
+  63% { opacity: 1; }
+  86% { opacity: 0.55; }
+  87% { opacity: 1; }
+}
+@keyframes tube-ignite {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  26% { opacity: 0.08; }
+  34% { opacity: 0.9; }
+  42% { opacity: 0.2; }
+  52%, 100% { opacity: 1; }
+}
+@keyframes sign-warm {
+  0% { filter: none; }
+  100% { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 7px var(--neon-pink)) drop-shadow(0 0 20px rgba(255, 79, 163, 0.55)); }
+}
+@keyframes sign-hum {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.92; }
+}
+@keyframes sign-flash {
+  0% { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 7px var(--neon-pink)) drop-shadow(0 0 20px rgba(255, 79, 163, 0.55)); }
+  18% { filter: brightness(1.7) drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px var(--neon-pink)) drop-shadow(0 0 40px var(--neon-pink)); }
+  100% { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 7px var(--neon-pink)) drop-shadow(0 0 20px rgba(255, 79, 163, 0.55)); }
+}
+@keyframes tube-chase {
+  0% { stroke: #fff; stroke-width: 6; }
+  50%, 100% { stroke: #ffe4f2; stroke-width: 3.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-sign svg, .neon-sign .tube-spark, .neon-sign .neon-letter.worn,
+  .neon-sign.igniting .tube, .neon-sign.igniting .tube-core, .neon-sign.chase .tube-core { animation: none; }
+}
+
+/* ---------- lives: five neon hearts ---------- */
+.lamps { gap: 6px; }
+.lamp { width: 32px; height: 30px; border-radius: 0; background: none; box-shadow: none; }
+.lamp.on { background: none; box-shadow: none; }
+.lamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lamp path { fill: none; stroke-linejoin: round; }
+.lamp .heart-glass { stroke: #2b2f39; stroke-width: 2.4; }
+.lamp .heart-tube, .lamp .heart-core { opacity: 0; transition: opacity 0.4s var(--ease); }
+.lamp .heart-tube { stroke: var(--neon-pink); stroke-width: 2.4; }
+.lamp .heart-core { stroke: #ffe4f2; stroke-width: 0.9; }
+.lamp.on .heart-tube, .lamp.on .heart-core { opacity: 1; }
+.lamp.on svg { filter: drop-shadow(0 0 2px var(--neon-pink)) drop-shadow(0 0 7px rgba(255, 79, 163, 0.6)); }
+.lamp.out .heart-tube, .lamp.out .heart-core { animation: heart-out 1.1s steps(1, end) both; }
+.lamp.in .heart-tube, .lamp.in .heart-core { animation: tube-ignite 0.9s steps(1, end) both; }
+@keyframes heart-out {
+  0%, 20%, 40% { opacity: 1; stroke: #fff; }
+  10%, 30% { opacity: 0.1; }
+  60%, 100% { opacity: 0; }
+}
+
+/* ---------- top bar: the sign, a clear theme line, the score ---------- */
+.marquee { column-gap: 32px; align-items: center; padding: 6px 8px 12px; }
+.marquee .neon-sign { grid-row: 1 / span 2; align-self: center; }
+.theme-name {
+  font: 600 44px/1.08 "LK Sans", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: #fff;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  animation: theme-in 0.6s var(--ease) both;
+}
+@keyframes theme-in { from { opacity: 0; transform: translateY(6px); } }
+.theme-definition { font-size: 28px; line-height: 1.2; color: #b5bcc8; text-wrap: pretty; }
+.meter dd { min-height: 40px; }
+
+/* ---------- console ---------- */
+.console-body { overflow-x: hidden; }
+.instruction, .strip-note, .lead, .muted { text-wrap: pretty; }
+.card-title, .turn-name { text-wrap: balance; }
+.strip.current.empty .strip-title { font-size: 28px; color: var(--cream-dim); font-weight: 500; }
+.strip-owner { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-family: "LK Sans", system-ui, sans-serif; font-size: 20px; font-weight: 600; color: var(--cream-dim); }
+.strip-owner::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--owner); box-shadow: 0 0 6px var(--owner); }
+.strip .stamp { position: absolute; right: 14px; bottom: 14px; top: auto; margin: 0; }
+
+/* What is playing while the turn runs: cover, title and a bar that drains with the song. */
+.now-playing {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-rows: auto 4px;
+  column-gap: 16px;
+  row-gap: 12px;
+  align-items: center;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: rise 0.45s var(--ease) both;
+}
+.now-cover { width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: #0b0c10; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 18px color-mix(in srgb, var(--player) 25%, transparent); }
+.now-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now-cover.empty { display: grid; place-items: center; }
+.now-disc { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, var(--player) 0 14%, #0b0c10 15% 20%, #16181d 21% 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); animation: spin 1.8s linear infinite; }
+.now-text { display: grid; gap: 2px; min-width: 0; }
+.now-label { font-size: 18px; font-weight: 600; color: var(--player); }
+.now-title, .now-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-title { font-size: 28px; font-weight: 600; color: #fff; line-height: 1.15; }
+.now-artist { font-size: 22px; color: var(--cream-dim); }
+.now-bar { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.now-bar i { display: block; height: 100%; background: var(--player); box-shadow: 0 0 10px var(--player); transform-origin: left; transition: transform 0.3s linear; }
+@media (max-height: 820px) {
+  .now-playing { grid-template-columns: 64px minmax(0, 1fr); padding: 10px 12px 12px; row-gap: 8px; }
+  .now-cover { width: 64px; height: 64px; }
+  .now-disc { width: 50px; height: 50px; }
+  .now-title { font-size: 24px; }
+  .now-artist { font-size: 19px; }
+}
+
+/* ---------- keys ---------- */
+.keys { grid-template-columns: 1fr 1fr 1.35fr; }
+.keys .answer-key { min-height: 116px; font-size: 40px; }
+.keys .key:not(.answer-key) { min-height: 96px; }
+.keys .key:disabled { filter: saturate(0.35) brightness(0.42); }
+.keys .key.primary:disabled { filter: saturate(0.5) brightness(0.5); }
+/* Armed "Vi är framme": lit amber with a draining bar, so the second tap is obvious. */
+.keys .key.quiet.armed {
+  color: #1d140b;
+  background: linear-gradient(180deg, #fff0b8, #f2cf5b 50%, #d4a23a);
+  box-shadow: inset 0 2px 0 rgba(255, 246, 214, 0.9), 0 4px 0 #3a2610, 0 0 26px rgba(255, 181, 71, 0.45);
+}
+.keys .key.quiet.armed::before { opacity: 1; animation: key-breathe 0.7s ease-in-out infinite; }
+@media (max-height: 820px) {
+  .keys .answer-key { min-height: 96px; font-size: 36px; }
+  .keys .key:not(.answer-key) { min-height: 88px; }
+}
+
+/* ---------- chain rack: a fixed height, so nothing above it jumps ---------- */
+.rack-bar { height: 96px; flex: none; box-sizing: border-box; overflow: hidden; }
+.rack-play-cue b, .rack-play-cue span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rack-play-cue b { font-size: 26px; }
+.rack-play-cue span { font-size: 22px; }
+@media (max-height: 760px) { .rack-bar { height: 84px; max-height: none; } }
+
+/* ---------- the canvas is cut between places, not slid across the interface ---------- */
+.stage-box { transition: none; }
+
+/* ---------- theme screen at car sizes ---------- */
+.segment { min-height: 88px; font-size: 28px; }
+.shuffle-window { min-height: 132px; }
+.shuffle.idle { font-size: 28px; color: var(--cream-dim); text-shadow: none; }
+.shuffle-live { display: grid; justify-items: center; gap: 6px; }
+.shuffle.scramble { font: 600 56px/1 "LK Sans", system-ui, sans-serif; letter-spacing: 0.12em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(63, 227, 255, 0.6); }
+.shuffle-note { margin: 0; font-size: 22px; color: var(--neon-cyan); }
+.custom-theme .field { font-size: 30px; min-height: 88px; }
+.custom-theme .key { min-height: 88px; }
+.theme-definition { display: block; -webkit-line-clamp: unset; overflow: visible; }
+@media (max-height: 820px) { .theme-definition { font-size: 24px; } .theme-name { font-size: 38px; } }
+.marquee .neon-sign.small { height: 64px; }
+.keys .key.quiet { padding: 0 10px; font-size: 30px; }
+@media (max-height: 820px) { .marquee .neon-sign.small { height: 48px; } .keys .key.quiet { font-size: 26px; } }
+@media (max-height: 760px) {
+  .window-cue.turn-cue { display: none; }
+  .now-playing { display: none; }
+}
+.keys .key:not(.answer-key) { font-size: 28px; padding: 0 8px; }

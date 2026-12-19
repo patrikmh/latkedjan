@@ -6,7 +6,89 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Five lamps in the marquee. A lost life fades out with one short flicker. */
+/* ---------- the neon sign ---------- */
+
+// Each capital is one bent glass tube, drawn as a single stroke on a 100-unit cap height.
+const SIGN_TRACK = 16;
+const SIGN_LETTERS: { w: number; d: string; worn?: boolean }[] = [
+  { w: 60, d: "M10 2 V80 Q10 98 28 98 H58" }, // L
+  { w: 68, d: "M6 98 L29 13 Q34 -2 39 13 L62 98 M18 66 H50 M34 -27 a9 9 0 1 0 0.01 0" }, // Å
+  { w: 62, d: "M4 4 H58 M31 4 V98" }, // T
+  { w: 62, d: "M10 2 V98 M56 4 L12 60 M28 42 L58 98" }, // K
+  { w: 58, d: "M54 4 H26 Q10 4 10 20 V82 Q10 98 26 98 H54 M10 51 H44" }, // E
+  { w: 68, d: "M10 4 H30 Q62 4 62 51 Q62 98 30 98 H10 Z" }, // D
+  { w: 54, d: "M18 4 H50 M40 4 V72 Q40 98 20 98 Q6 98 3 84", worn: true }, // J
+  { w: 68, d: "M6 98 L29 13 Q34 -2 39 13 L62 98 M18 66 H50" }, // A
+  { w: 66, d: "M10 98 V4 L56 98 V4" }, // N
+];
+const SIGN_WIDTH = SIGN_LETTERS.reduce((sum, letter) => sum + letter.w, 0) + SIGN_TRACK * (SIGN_LETTERS.length - 1);
+
+let signIgnited = false;
+
+/** Ask every sign on screen to answer a game event: a flash for a record, a chase for a milestone. */
+export function signalSign(kind: "flash" | "chase") {
+  window.dispatchEvent(new CustomEvent("lk-sign", { detail: kind }));
+}
+
+/**
+ * The name as a neon sign in capitals. It lights letter by letter the first time it is shown,
+ * a spark of current runs through the tubes now and then, the worn J stutters, and the sign
+ * flashes when a record is approved.
+ */
+export function NeonSign({ size = "small" }: { size?: "small" | "large" }) {
+  const [igniting] = useState(() => {
+    const first = !signIgnited;
+    signIgnited = true;
+    return first && !prefersReducedMotion();
+  });
+  const [effect, setEffect] = useState<{ kind: "flash" | "chase"; id: number } | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const onSignal = (event: Event) => {
+      const kind = (event as CustomEvent<"flash" | "chase">).detail;
+      setEffect({ kind, id: Date.now() });
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setEffect(null), kind === "chase" ? 1600 : 900);
+    };
+    window.addEventListener("lk-sign", onSignal);
+    return () => {
+      window.removeEventListener("lk-sign", onSignal);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  let x = 0;
+  return (
+    <p
+      className={`neon-sign ${size} ${igniting ? "igniting" : ""} ${effect ? effect.kind : ""}`}
+      role="img"
+      aria-label="Låtkedjan"
+    >
+      <svg key={effect?.id ?? 0} viewBox={`-14 -48 ${SIGN_WIDTH + 28} 162`} aria-hidden="true">
+        {SIGN_LETTERS.map((letter, index) => {
+          const left = x;
+          x += letter.w + SIGN_TRACK;
+          return (
+            <g
+              key={index}
+              className={`neon-letter ${letter.worn ? "worn" : ""}`}
+              style={{ ["--i" as string]: String(index) }}
+              transform={`translate(${left} 0)`}
+            >
+              <path className="tube-off" d={letter.d} />
+              <path className="tube" d={letter.d} />
+              <path className="tube-core" d={letter.d} />
+              <path className="tube-spark" d={letter.d} pathLength={100} />
+            </g>
+          );
+        })}
+      </svg>
+    </p>
+  );
+}
+
+const HEART = "M12 20.5C6.6 16.4 2.5 12.9 2.5 8.4 2.5 5.3 4.9 3 7.7 3c1.8 0 3.3.9 4.3 2.4C13 3.9 14.5 3 16.3 3c2.8 0 5.2 2.3 5.2 5.4 0 4.5-4.1 8-9.5 12.1Z";
+
+/** Five neon hearts in the marquee. A lost life flickers out like a failing tube. */
 export function Lamps({ lives, max }: { lives: number; max: number }) {
   const previous = useRef(lives);
   const [changed, setChanged] = useState<{ index: number; kind: "out" | "in" } | null>(null);
@@ -23,7 +105,13 @@ export function Lamps({ lives, max }: { lives: number; max: number }) {
         <span
           key={index}
           className={`lamp ${index < lives ? "on" : ""} ${changed?.index === index ? changed.kind : ""}`}
-        />
+        >
+          <svg viewBox="0 0 24 23" aria-hidden="true">
+            <path className="heart-glass" d={HEART} />
+            <path className="heart-tube" d={HEART} />
+            <path className="heart-core" d={HEART} />
+          </svg>
+        </span>
       ))}
     </div>
   );

@@ -16,6 +16,10 @@ export interface Jukebox {
   reject(): void;
   setAccent(color: string): void;
   setUrgency(level: number): void;
+  /** How far the playing song has come, 0 to 1, or null when nothing plays. */
+  setProgress(progress: number | null): void;
+  /** A cover image for the record of a song (key: "title|artist" in lower case). */
+  setArtwork(key: string, url: string): void;
   destroy(): void;
 }
 
@@ -140,6 +144,9 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
   let lastWave = 0;
   let floaters: { text: string; t: number; color: string; size: number }[] = [];
   let dust: { x: number; y: number; v: number; life: number; color: string }[] = [];
+  let progressTarget = 0;
+  let progressShown = 0;
+  const covers = new Map<string, HTMLImageElement>();
   const slotLift = new Float32Array(SLOTS); // pulled out of the shelf, in spine heights
   const slotLight = new Float32Array(SLOTS);
 
@@ -231,6 +238,114 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     return mixArr(shown, hexToRgb(RED), urgency);
   }
 
+  /** A kick on every beat while the record turns; 0 when the platter stands still. */
+  function beat() {
+    const playing = clamp01((platterSpeed - 1) / 3);
+    if (playing <= 0 || reduced) return 0;
+    const phase = (clock * 118) / 60;
+    const kick = Math.pow(Math.max(0, Math.cos(phase * Math.PI * 2)), 8);
+    const off = 0.35 * Math.pow(Math.max(0, Math.cos(phase * Math.PI * 4 + 1.3)), 10);
+    return playing * Math.min(1, kick + off);
+  }
+
+  /** Two speaker cabinets in the space beside the platter; the cones push with the music. */
+  let leftSpeakerX: number | null = null;
+
+  function drawSpeakers() {
+    const { w, h, cx, R, shelfTop, pivotX } = layout;
+    leftSpeakerX = null;
+    const bump = beat();
+    const color = ringColor();
+    const top = Math.max(h * 0.26, 150);
+    const bottom = shelfTop - Math.max(18, h * 0.04);
+    const height = bottom - top;
+    if (height < R * 0.9) return;
+    const sides = [
+      { from: Math.max(24, w * 0.035), to: cx - R * 1.28 },
+      { from: pivotX + R * 0.3, to: w - Math.max(24, w * 0.035) },
+    ];
+    for (const side of sides) {
+      const space = side.to - side.from;
+      const width = Math.min(space * 0.78, height * 0.62, R * 0.95);
+      if (width < R * 0.42) continue;
+      const x = side.from + (space - width) / 2;
+      const midX = x + width / 2;
+      if (side === sides[0]) leftSpeakerX = midX;
+      // Cabinet.
+      const body = ctx!.createLinearGradient(0, top, 0, bottom);
+      body.addColorStop(0, "#16181e");
+      body.addColorStop(1, "#0c0d11");
+      ctx!.fillStyle = body;
+      ctx!.beginPath();
+      ctx!.roundRect(x, top, width, height, Math.min(18, width * 0.12));
+      ctx!.fill();
+      ctx!.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+      // A thin light line along the foot of the cabinet, in the player's colour.
+      ctx!.save();
+      ctx!.globalAlpha = 0.35 + bump * 0.5;
+      ctx!.strokeStyle = color;
+      ctx!.shadowColor = color;
+      ctx!.shadowBlur = 10 + bump * 14;
+      ctx!.lineWidth = 2;
+      ctx!.beginPath();
+      ctx!.moveTo(x + width * 0.18, bottom - 6);
+      ctx!.lineTo(x + width * 0.82, bottom - 6);
+      ctx!.stroke();
+      ctx!.restore();
+      // Tweeter.
+      const tweeterY = top + Math.min(height * 0.2, width * 0.38);
+      const tweeterR = width * 0.13;
+      drawCone(midX, tweeterY, tweeterR, bump * 0.4, color, false);
+      // Woofer.
+      const wooferY = top + height * 0.62;
+      const wooferR = Math.min(width * 0.38, height * 0.28);
+      drawCone(midX, wooferY, wooferR, bump, color, true);
+    }
+  }
+
+  function drawCone(x: number, y: number, r: number, push: number, color: string, glow: boolean) {
+    // Surround ring, lit from inside on the beat.
+    if (glow) {
+      ctx!.save();
+      ctx!.strokeStyle = color;
+      ctx!.globalAlpha = 0.25 + push * 0.65;
+      ctx!.shadowColor = color;
+      ctx!.shadowBlur = 8 + push * 22;
+      ctx!.lineWidth = Math.max(1.5, r * 0.05);
+      ctx!.beginPath();
+      ctx!.arc(x, y, r * 1.08, 0, Math.PI * 2);
+      ctx!.stroke();
+      ctx!.restore();
+    }
+    const scale = 1 + push * 0.06;
+    const cone = ctx!.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.1, x, y, r * scale);
+    cone.addColorStop(0, "#2c3039");
+    cone.addColorStop(0.55, "#15171c");
+    cone.addColorStop(1, "#08090b");
+    ctx!.fillStyle = cone;
+    ctx!.beginPath();
+    ctx!.arc(x, y, r * scale, 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.strokeStyle = "rgba(255,255,255,0.06)";
+    ctx!.lineWidth = 1;
+    for (const k of [0.62, 0.86]) {
+      ctx!.beginPath();
+      ctx!.arc(x, y, r * k * scale, 0, Math.PI * 2);
+      ctx!.stroke();
+    }
+    // Dust cap.
+    ctx!.fillStyle = "#1d2027";
+    ctx!.beginPath();
+    ctx!.arc(x, y, r * 0.3 * (1 + push * 0.12), 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.fillStyle = "rgba(255,255,255,0.07)";
+    ctx!.beginPath();
+    ctx!.arc(x - r * 0.08, y - r * 0.1, r * 0.12, 0, Math.PI * 2);
+    ctx!.fill();
+  }
+
   function waveLight(i: number) {
     if (!wave || wave.t < 0) return 0;
     const x = layout.shelfX + wave.t * layout.shelfW * 1.2 - layout.shelfW * 0.1;
@@ -273,7 +388,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.shadowBlur = 24;
       ctx!.fillStyle = f.color;
       // Beside the platter, clear of the label, rising towards the top.
-      const x = Math.max(size, cx - R * 1.75);
+      const x = leftSpeakerX ?? Math.max(size, cx - R * 1.75);
       const y = cy + R * 0.15 - k * R * 0.6;
       ctx!.fillText(f.text, x, y);
       ctx!.shadowBlur = 0;
@@ -327,6 +442,27 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     }
     // Label, which turns with the record.
     ctx!.rotate(angle);
+    const cover = song ? covers.get(`${song.title}|${song.artist}`.toLowerCase()) : undefined;
+    if (cover && cover.complete && cover.naturalWidth > 0 && face > 0.3) {
+      // The album cover, printed on the label.
+      ctx!.save();
+      ctx!.beginPath();
+      ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+      ctx!.clip();
+      ctx!.drawImage(cover, -r * 0.36, -r * 0.36, r * 0.72, r * 0.72);
+      ctx!.restore();
+      ctx!.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx!.lineWidth = Math.max(1, r * 0.012);
+      ctx!.beginPath();
+      ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+      ctx!.stroke();
+      ctx!.fillStyle = "#050506";
+      ctx!.beginPath();
+      ctx!.arc(0, 0, Math.max(2, r * 0.025), 0, Math.PI * 2);
+      ctx!.fill();
+      ctx!.restore();
+      return;
+    }
     ctx!.fillStyle = label.paper;
     ctx!.beginPath();
     ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
@@ -343,10 +479,10 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.textAlign = "center";
       ctx!.textBaseline = "middle";
       let size = r * 0.085;
-      ctx!.font = `700 ${size}px "LK Typewriter", monospace`;
+      ctx!.font = `700 ${size}px "LK Sans", sans-serif`;
       while (ctx!.measureText(title).width > r * 0.56 && size > r * 0.05) {
         size -= 1;
-        ctx!.font = `700 ${size}px "LK Typewriter", monospace`;
+        ctx!.font = `700 ${size}px "LK Sans", sans-serif`;
       }
       ctx!.fillText(title, 0, -r * 0.12, r * 0.6);
       ctx!.font = `500 ${r * 0.06}px "LK Sans", sans-serif`;
@@ -436,12 +572,23 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     }
   }
 
+  /** The arm angle that puts the stylus on the groove at radius r from the spindle. */
+  function armAngleFor(r: number) {
+    const { pivotX, pivotY, armLen, cx, cy } = layout;
+    const dx = pivotX - cx;
+    const dy = pivotY - cy;
+    const distance = Math.hypot(dx, dy);
+    const cos = Math.max(-1, Math.min(1, (r * r - distance * distance - armLen * armLen) / (2 * armLen * distance)));
+    return Math.atan2(dy, dx) + Math.acos(cos);
+  }
+
   function drawArm() {
-    const { pivotX, pivotY, armLen, R, cx, cy } = layout;
-    // Rest angle points down the right side; play angle reaches the outer groove.
-    const target = Math.atan2(cy + R * 0.25 - pivotY, cx + R * 0.6 - pivotX);
+    const { pivotX, pivotY, armLen, R } = layout;
+    // At rest the arm points down the right side. Playing, the stylus starts at the outer
+    // groove and moves in towards the label as the song (the turn clock) runs.
+    const target = armAngleFor(R * lerp(0.9, 0.44, progressShown));
     const rest = Math.PI / 2 - 0.08;
-    const a = lerp(rest, target, ease.inOut(arm));
+    const a = lerp(rest, target, ease.inOut(Math.min(1, Math.max(0, arm))));
     const tipX = pivotX + Math.cos(a) * armLen;
     const tipY = pivotY + Math.sin(a) * armLen;
     ctx!.save();
@@ -623,6 +770,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     for (let i = 0; i < SLOTS; i += 1) slotLight[i] = Math.max(0, slotLight[i] - dt * 1.5);
     const target = hexToRgb(accent);
     shown = shown.map((v, i) => lerp(v, target[i], Math.min(1, dt * 3)));
+    progressShown = lerp(progressShown, progressTarget, Math.min(1, dt * 1.5));
     heat = lerp(heat, Math.min(1, chainCount / 10), Math.min(1, dt * 1.5));
     if (wave) {
       wave.t += dt * 0.9;
@@ -655,6 +803,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     ctx!.setTransform(canvas.width / layout.w, 0, 0, canvas.height / layout.h, 0, 0);
     if (shake > 0) ctx!.translate(Math.sin(clock * 70) * shake * 6, 0);
     drawBackground();
+    drawSpeakers();
     drawDust();
     drawShelf();
     drawPlatter();
@@ -820,6 +969,16 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     },
     setUrgency(level) {
       urgency = clamp01(level);
+    },
+    setProgress(progress) {
+      progressTarget = progress == null ? 0 : clamp01(progress);
+    },
+    setArtwork(key, url) {
+      if (covers.get(key)?.src === url) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      covers.set(key, image);
     },
     destroy() {
       cancelAnimationFrame(raf);

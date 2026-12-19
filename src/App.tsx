@@ -16,7 +16,7 @@ import {
   CountUp,
   Counter,
   Lamps,
-  RollText,
+  NeonSign,
   StripRack,
   Timer,
   TitleStrip,
@@ -40,20 +40,30 @@ const config = gameConfig as GameConfig;
 
 const PLAYER_COLORS = ["#ff5fa8", "#4fe8d0"] as const;
 
-const SAMPLE_THEMES = [
-  "Städer",
-  "Kvinnonamn",
-  "Väder",
-  "Färger",
-  "Djur",
-  "Siffror",
-  "Bilar",
-  "Länder",
-  "Kroppsdelar",
-  "Veckodagar",
-  "Frukter och bär",
-  "Månader",
-];
+const SCRAMBLE = "ABCDEFGHIJKLMNOPRSTUVÅÄÖ";
+
+interface SpotifyStatus {
+  configured: boolean;
+  connected: boolean;
+  premium: boolean;
+  name: string | null;
+  problem?: "not_allowed" | "unavailable";
+}
+
+interface NowPlaying {
+  key: string;
+  image: string | null;
+  device: string | null;
+}
+
+function songKeyOf(song: { title: string; artist: string }): string {
+  return `${song.title}|${song.artist}`.toLowerCase();
+}
+
+/** "Patrik" → "Patriks", "Klaus" → "Klaus". */
+function possessive(name: string): string {
+  return /[sxz]$/i.test(name.trim()) ? name.trim() : `${name.trim()}s`;
+}
 
 interface AnswerResponse {
   status: "verdict" | "confirm" | "repeat" | "not_found";
@@ -93,14 +103,7 @@ function SpikeGate() {
 }
 
 function Plate({ size = "large" }: { size?: "large" | "small" }) {
-  return (
-    <p className={`plate ${size}`} aria-label="Låtkedjan">
-      <span className="plate-mark" aria-hidden="true">
-        <i />
-      </span>
-      <span className="plate-word" aria-hidden="true">Låtkedjan</span>
-    </p>
-  );
+  return <NeonSign size={size} />;
 }
 
 function PinScreen({ onReady }: { onReady: () => void }) {
@@ -193,17 +196,23 @@ function turnLabel(phase: GameState["phase"]): string {
   }
 }
 
-/** While a random theme is fetched, the selector drum rolls through example themes. */
+/** While a new theme is invented, the selector drum spins through letters. No ready-made themes. */
 function ThemeShuffle() {
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * SAMPLE_THEMES.length));
+  const [text, setText] = useState("");
   useEffect(() => {
-    const id = window.setInterval(() => setIndex((value) => (value + 1) % SAMPLE_THEMES.length), 520);
+    const roll = () => {
+      const length = 7 + Math.floor(Math.random() * 5);
+      setText(Array.from({ length }, () => SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)]).join(""));
+    };
+    roll();
+    const id = window.setInterval(roll, 80);
     return () => window.clearInterval(id);
   }, []);
   return (
-    <p className="shuffle" aria-live="polite">
-      <RollText text={SAMPLE_THEMES[index]} />
-    </p>
+    <div className="shuffle-live" aria-live="polite" aria-label="Hittar på ett nytt tema">
+      <p className="shuffle scramble" aria-hidden="true">{text}</p>
+      <p className="shuffle-note">Hittar på ett nytt tema</p>
+    </div>
   );
 }
 
@@ -222,9 +231,15 @@ function Game() {
   const [voiceReady, setVoiceReady] = useState(false);
   const [submitted, setSubmitted] = useState("");
   const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null);
-  const [spotify, setSpotify] = useState<{ configured: boolean; connected: boolean; premium: boolean; name: string | null } | null>(null);
+  const [spotify, setSpotify] = useState<SpotifyStatus | null>(null);
   const [playState, setPlayState] = useState<"idle" | "starting" | "playing" | "fallback">("idle");
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const playKey = useRef("");
+  const spotifyActive = useRef(false);
+  const spotifyPaused = useRef(false);
+  const musicPoll = useRef(0);
+  const micWarned = useRef(false);
+  const autoPaused = useRef(false);
   const stateRef = useRef(state);
   const speechRef = useRef(new SpeechInput());
   const confirmRef = useRef<{ answerId: string; candidate: { title: string; artist: string } } | null>(null);
@@ -255,7 +270,7 @@ function Game() {
     if (!authed) return;
     void loadVoiceConfig().then(() => setVoiceReady(true));
     speechRef.current.onLevel = (level) => document.documentElement.style.setProperty("--mic", level.toFixed(3));
-    void api<{ configured: boolean; connected: boolean; premium: boolean; name: string | null }>("/api/spotify/status")
+    void api<SpotifyStatus>("/api/spotify/status")
       .then(setSpotify)
       .catch(() => setSpotify({ configured: false, connected: false, premium: false, name: null }));
     const flag = new URLSearchParams(window.location.search).get("spotify");
@@ -278,16 +293,25 @@ function Game() {
       return;
     }
     if (state.phase === "paused" || !spotify) return;
-    const key = `${state.lastVerdict.title}|${state.lastVerdict.artist}`;
+    const title = state.lastVerdict.title;
+    const artist = state.lastVerdict.artist;
+    const key = songKeyOf({ title, artist });
     if (playKey.current === key) return;
     playKey.current = key;
-    if (!spotify.connected) {
+    window.clearTimeout(musicPoll.current);
+    if (!spotify.configured) {
       setPlayState("fallback");
       return;
     }
+    if (!spotify.connected) {
+      // Not connected: the car plays the song, but the cover still goes on the record.
+      setPlayState("fallback");
+      void api<{ image?: string | null }>("/api/spotify/track", { method: "POST", body: JSON.stringify({ title, artist }) })
+        .then((track) => setNowPlaying({ key, image: track.image ?? null, device: null }))
+        .catch(() => undefined);
+      return;
+    }
     setPlayState("starting");
-    const title = state.lastVerdict.title;
-    const artist = state.lastVerdict.artist;
     void fetch("/api/spotify/play", {
       method: "POST",
       credentials: "include",
@@ -295,9 +319,18 @@ function Game() {
       body: JSON.stringify({ title, artist }),
     })
       .then(async (response) => {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          uri?: string;
+          image?: string | null;
+          device?: string | null;
+        };
         if (response.ok) {
           setPlayState("playing");
+          spotifyActive.current = true;
+          spotifyPaused.current = false;
+          setNowPlaying({ key, image: body.image ?? null, device: body.device ?? null });
+          if (body.uri) startClockWithMusic(body.uri, key);
           return;
         }
         if (response.status === 401 && body.error === "unauthorized") {
@@ -305,10 +338,12 @@ function Game() {
           return;
         }
         setPlayState("fallback");
-        if (body.error === "no_device") setNotice("Öppna Spotify på en enhet, eller be bilen spela låten.");
+        if (body.error === "no_device") setNotice("Starta Spotify i bilen en gång, eller be bilen spela låten.");
         else if (body.error === "premium_required") setNotice("Spotify Premium krävs för att starta låten.");
-        else if (body.error === "not_found") setNotice("Låten hittades inte på Spotify. Be bilen spela den.");
+        else if (body.error === "not_found") setNotice("Låten finns inte på Spotify. Be bilen spela den.");
         else if (body.error === "not_connected") setNotice("Koppla Spotify i inställningarna, eller be bilen spela låten.");
+        else if (body.error === "not_allowed") setNotice("Spotify-kontot är inte godkänt för appen. Be bilen spela låten.");
+        else if (body.error === "rate_limited") setNotice("Spotify ber oss vänta en stund. Be bilen spela låten.");
         else setNotice("Spotify kunde inte starta låten. Be bilen spela den.");
       })
       .catch(() => {
@@ -316,6 +351,72 @@ function Game() {
         setNotice("Spotify kunde inte starta låten. Be bilen spela den.");
       });
   }, [spotify, state.phase, state.resumePhase, state.lastVerdict]);
+
+  // A new trip forgets the music of the last one.
+  useEffect(() => {
+    if (state.phase === "start" || state.phase === "summary") {
+      spotifyActive.current = false;
+      spotifyPaused.current = false;
+      window.clearTimeout(musicPoll.current);
+      setNowPlaying(null);
+    }
+  }, [state.phase]);
+
+  /** When Spotify reports the song playing, start the next turn: the clock then runs with the music. */
+  function startClockWithMusic(uri: string, key: string, attempt = 0) {
+    window.clearTimeout(musicPoll.current);
+    if (attempt > 14) return;
+    musicPoll.current = window.setTimeout(() => {
+      if (playKey.current !== key || stateRef.current.phase !== "waiting_playing") return;
+      void fetch("/api/spotify/now", { credentials: "include" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((now: { playing?: boolean; uri?: string; device?: string | null } | null) => {
+          if (playKey.current !== key || stateRef.current.phase !== "waiting_playing") return;
+          if (now?.playing && now.uri === uri) {
+            if (now.device) setNowPlaying((current) => (current && current.key === key ? { ...current, device: now.device ?? null } : current));
+            dispatch({ type: "PLAYING", now: Date.now() });
+            return;
+          }
+          startClockWithMusic(uri, key, attempt + 1);
+        })
+        .catch(() => startClockWithMusic(uri, key, attempt + 1));
+    }, attempt === 0 ? 600 : 900);
+  }
+
+  function pauseGame() {
+    if (spotifyActive.current) {
+      spotifyPaused.current = true;
+      void fetch("/api/spotify/pause", { method: "POST", credentials: "include" });
+    }
+    dispatch({ type: "PAUSE", now: Date.now() });
+  }
+
+  function resumeGame() {
+    const resumingPlaying = stateRef.current.resumePhase === "waiting_playing";
+    if (resumingPlaying) playKey.current = "";
+    dispatch({ type: "RESUME", now: Date.now() });
+    if (spotifyPaused.current) {
+      spotifyPaused.current = false;
+      // Waiting for the song: it is started again from the top. Otherwise it simply continues.
+      if (!resumingPlaying) void fetch("/api/spotify/resume", { method: "POST", credentials: "include" });
+    }
+  }
+
+  function openSettings() {
+    cancelSpeech();
+    const phase = stateRef.current.phase;
+    if (phase === "turn" || phase === "listening" || phase === "waiting_playing") {
+      autoPaused.current = true;
+      pauseGame();
+    }
+    setShowSettings(true);
+  }
+
+  function closeSettings() {
+    setShowSettings(false);
+    if (autoPaused.current && stateRef.current.phase === "paused") resumeGame();
+    autoPaused.current = false;
+  }
 
   useEffect(() => {
     const saved = loadTrip();
@@ -392,7 +493,11 @@ function Game() {
       onSpeechStart: () => dispatch({ type: "SPEECH_STARTED", now: Date.now() }),
       onError: (code) => {
         if (code === "not-allowed" || code === "service-not-allowed") {
-          setNotice("Mikrofonen är blockerad. Tillåt den i webbläsaren eller skriv låten.");
+          // Say it once. After that the typed answers speak for themselves.
+          if (!micWarned.current) {
+            micWarned.current = true;
+            setNotice("Mikrofonen är blockerad. Tillåt den i webbläsaren eller skriv låten.");
+          }
         } else if (code === "network") {
           setNotice("Rösttjänsten svarade inte. Försök igen eller skriv låten.");
         } else if (mode === "answer" && code === "no-speech") {
@@ -543,6 +648,9 @@ function Game() {
         theme: { name: theme.theme, definition: theme.definition },
         now: Date.now(),
       });
+    } catch (error) {
+      if (error instanceof Error && error.name === "Unauthorized") setAuthed(false);
+      else setNotice("Det gick inte att hitta på ett tema just nu. Försök igen, eller skriv ett eget.");
     } finally {
       setBusy(false);
     }
@@ -604,6 +712,16 @@ function Game() {
   const verdictKey = state.lastVerdict
     ? `${state.verdictShownAt ?? ""}:${state.lastVerdict.approved}:${state.lastVerdict.title}:${state.lastVerdict.artist}`
     : "";
+  // The song on the platter plays while the next turn runs: the tonearm follows the turn clock.
+  const songProgress = state.playingSong && state.clockRunning && state.clockDurationMs > 0
+    ? 1 - clockRatio
+    : state.phase === "waiting_playing"
+      ? 0
+      : null;
+  const platterSong = state.chainSongs.at(-1);
+  const artwork = nowPlaying?.image && platterSong && nowPlaying.key === songKeyOf(platterSong)
+    ? { key: nowPlaying.key, url: nowPlaying.image }
+    : null;
 
   if (authed === null) return <BootScreen />;
   if (!authed) return <PinScreen onReady={() => setAuthed(true)} />;
@@ -618,6 +736,8 @@ function Game() {
       star={Boolean(state.lastVerdict?.star)}
       accent={accent}
       urgency={urgency}
+      progress={songProgress}
+      artwork={artwork}
     />
   );
 
@@ -646,7 +766,16 @@ function Game() {
               Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
             </p>
             <p className="muted">
-              Spotify: {!spotify?.configured ? "inte konfigurerat" : spotify.connected ? `${spotify.name}${spotify.premium ? "" : ", Premium saknas"}` : "inte kopplat"}
+              Spotify:{" "}
+              {!spotify?.configured
+                ? "inte inställt på servern (SPOTIFY_CLIENT_ID och SPOTIFY_CLIENT_SECRET saknas)"
+                : !spotify.connected
+                  ? "inte kopplat, skivomslag visas ändå"
+                  : spotify.problem === "not_allowed"
+                    ? "kontot är inte tillagt under User Management i Spotify-appen"
+                    : spotify.problem === "unavailable"
+                      ? "kopplat, men Spotify svarar inte just nu"
+                      : `${spotify.name}${spotify.premium ? ", spelar låtarna i bilen" : ", Premium krävs för att spela"}`}
             </p>
           </div>
           <div className="key-row">
@@ -669,7 +798,7 @@ function Game() {
             <button className="key" onClick={() => { unlockAudio(); void speak("Hej! Så här låter domaren i Låtkedjan."); }}>
               Testa rösten
             </button>
-            <button className="key primary" onClick={() => setShowSettings(false)}>
+            <button className="key primary" onClick={closeSettings}>
               Klar
             </button>
           </div>
@@ -717,7 +846,7 @@ function Game() {
             <button className="key primary" onClick={() => void startTrip()}>
               Starta resan
             </button>
-            <button className="key" onClick={() => setShowSettings(true)}>
+            <button className="key" onClick={openSettings}>
               Inställningar
             </button>
           </div>
@@ -871,6 +1000,15 @@ function Game() {
               ? "Gör er redo. Klockan startar strax."
               : "";
 
+    // A rejected answer is shown while the turn has already passed to the other player.
+    const answerer = (state.lastVerdict && !state.lastVerdict.approved && (state.phase === "turn" || state.phase === "listening")
+      ? 1 - state.currentPlayer
+      : state.currentPlayer) as 0 | 1;
+    const nowSong = state.playingSong && (state.phase === "turn" || state.phase === "listening" || state.phase === "judging" || state.phase === "confirming" || (paused && state.resumePhase !== "waiting_playing"))
+      ? state.playingSong
+      : null;
+    const nowCover = nowSong && nowPlaying && nowPlaying.key === songKeyOf(nowSong) ? nowPlaying : null;
+
     let strip: ReactElement;
     if (judging) {
       strip = (
@@ -892,6 +1030,9 @@ function Game() {
           <span className={`stamp ${state.lastVerdict.approved ? "ok" : "bad"}`}>
             {state.lastVerdict.approved ? "Godkänd" : "Underkänd"}
             {state.lastVerdict.star ? " ★" : ""}
+          </span>
+          <span className="strip-owner" style={{ ["--owner" as string]: PLAYER_COLORS[answerer] }}>
+            {possessive(state.players[answerer])} svar
           </span>
           <span className="strip-note">{state.lastVerdict.reason}</span>
         </TitleStrip>
@@ -994,6 +1135,21 @@ function Game() {
             <div className="console-body">
             {caption ? <p className="instruction">{caption}</p> : null}
             {strip}
+            {nowSong ? (
+              <div className="now-playing" key={songKeyOf(nowSong)}>
+                <div className={`now-cover ${nowCover?.image ? "" : "empty"}`} aria-hidden="true">
+                  {nowCover?.image ? <img src={nowCover.image} alt="" /> : <span className="now-disc" />}
+                </div>
+                <div className="now-text">
+                  <span className="now-label">{nowCover?.device ? `Spelas på ${nowCover.device}` : "Spelas nu"}</span>
+                  <span className="now-title">{nowSong.title}</span>
+                  <span className="now-artist">{nowSong.artist}</span>
+                </div>
+                <span className="now-bar" aria-hidden="true">
+                  <i style={{ transform: `scaleX(${Math.max(0, Math.min(1, 1 - clockRatio))})` }} />
+                </span>
+              </div>
+            ) : null}
             {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
               <p className="play-cue">
                 {playState === "playing"
@@ -1036,15 +1192,9 @@ function Game() {
               <button
                 className={`key ${paused ? "ready" : ""}`}
                 onClick={() => {
-                  if (paused) {
-                    if (state.resumePhase === "waiting_playing") playKey.current = "";
-                    dispatch({ type: "RESUME", now: Date.now() });
-                    return;
-                  }
-                  if (playState === "playing" || playState === "starting") {
-                    void fetch("/api/spotify/pause", { method: "POST", credentials: "include" });
-                  }
-                  dispatch({ type: "PAUSE", now: Date.now() });
+                  autoPaused.current = false;
+                  if (paused) resumeGame();
+                  else pauseGame();
                 }}
               >
                 {paused ? "Fortsätt" : "Paus"}
@@ -1061,7 +1211,12 @@ function Game() {
             <p className="play-cue rack-play-cue">
               <b>{state.lastVerdict.title}</b>
               <span>
-                {playState === "playing" ? "Spelar" : playState === "starting" ? "Startar" : "Be bilen"} · {state.lastVerdict.artist}
+                {state.lastVerdict.artist} ·{" "}
+                {playState === "playing"
+                  ? `startar på ${nowPlaying?.device ?? "Spotify"}`
+                  : playState === "starting"
+                    ? "startar på Spotify"
+                    : "be bilen spela den"}
               </span>
             </p>
           ) : null}
@@ -1071,7 +1226,7 @@ function Game() {
             </p>
           ) : null}
           <StripRack songs={state.chainSongs} />
-          <button className="gear" onClick={() => { cancelSpeech(); setShowSettings(true); }} aria-label="Inställningar">
+          <button className="gear" onClick={openSettings} aria-label="Inställningar">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.7-1.7-.4a6.9 6.9 0 0 1-.6 1.5l1 1.4-1.6 1.6-1.4-1a6.9 6.9 0 0 1-1.5.6l-.4 1.7h-2.2l-.4-1.7a6.9 6.9 0 0 1-1.5-.6l-1.4 1-1.6-1.6 1-1.4a6.9 6.9 0 0 1-.6-1.5l-1.7-.4v-2.2l1.7-.4c.1-.5.3-1 .6-1.5l-1-1.4 1.6-1.6 1.4 1c.5-.3 1-.5 1.5-.6l.4-1.7h2.2l.4 1.7c.5.1 1 .3 1.5.6l1.4-1 1.6 1.6-1 1.4c.3.5.5 1 .6 1.5l1.7.4v2.2Z" />
             </svg>
