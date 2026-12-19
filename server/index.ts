@@ -9,6 +9,21 @@ import { addTripStats, logSpike, readStats, rememberTheme } from "./db.ts";
 import { findRepeat, identifySong, judgeSong, lyricsFor, parseUtterance, splitTitleArtist } from "./judge.ts";
 import { randomTheme, validateTheme, type Difficulty } from "./themes.ts";
 import { synthesize, transcribe, voiceConfig } from "./elevenlabs.ts";
+import {
+  authorizeUrl,
+  exchangeCode,
+  findTrack,
+  freshTokens,
+  openSpotifySession,
+  pausePlayback,
+  playTrack,
+  redirectUri,
+  sealSpotifySession,
+  spotifyConfigured,
+  spotifyCookieName,
+  spotifyProfile,
+  spotifyStateCookieName,
+} from "./spotify.ts";
 import type { SongRef } from "../shared/types.ts";
 
 const PORT = Number(process.env.PORT || 8787);
@@ -305,6 +320,110 @@ app.post("/api/stt", async (request, reply) => {
   } catch (error) {
     request.log.warn({ err: error }, "stt_failed");
     return reply.code(502).send({ error: "stt_failed" });
+  }
+});
+
+function requestOrigin(request: { headers: Record<string, unknown> }): { proto: string; host: string } {
+  const forwardedProto = request.headers["x-forwarded-proto"];
+  const forwardedHost = request.headers["x-forwarded-host"];
+  const proto = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto) || (process.env.NODE_ENV === "production" ? "https" : "http");
+  const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) || String(request.headers.host || "127.0.0.1:8787");
+  return { proto: String(proto).split(",")[0].trim(), host: String(host).split(",")[0].trim() };
+}
+
+function spotifyCookieOptions() {
+  return {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+  };
+}
+
+async function spotifySession(request: { cookies: Record<string, string | undefined> }, reply: { setCookie: (name: string, value: string, options: object) => void }) {
+  const current = openSpotifySession(request.cookies[spotifyCookieName()]);
+  if (!current) return null;
+  const next = await freshTokens(current);
+  if (next.access !== current.access || next.refresh !== current.refresh) {
+    reply.setCookie(spotifyCookieName(), sealSpotifySession(next), spotifyCookieOptions());
+  }
+  return next;
+}
+
+app.get("/api/spotify/status", async (request, reply) => {
+  if (!spotifyConfigured()) return { configured: false, connected: false, premium: false, name: null };
+  try {
+    const tokens = await spotifySession(request, reply);
+    if (!tokens) return { configured: true, connected: false, premium: false, name: null };
+    const profile = await spotifyProfile(tokens.access);
+    return { configured: true, connected: true, premium: profile.premium, name: profile.name };
+  } catch {
+    reply.clearCookie(spotifyCookieName(), { path: "/" });
+    return { configured: true, connected: false, premium: false, name: null };
+  }
+});
+
+app.get("/api/spotify/login", async (request, reply) => {
+  if (!spotifyConfigured()) return reply.redirect("/?spotify=missing");
+  const state = crypto.randomBytes(16).toString("hex");
+  reply.setCookie(spotifyStateCookieName(), state, { ...spotifyCookieOptions(), maxAge: 600 });
+  const origin = requestOrigin(request);
+  return reply.redirect(authorizeUrl(redirectUri(origin.proto, origin.host), state));
+});
+
+app.get("/api/spotify/callback", async (request, reply) => {
+  const query = request.query as { code?: string; state?: string; error?: string };
+  const expected = request.cookies[spotifyStateCookieName()];
+  reply.clearCookie(spotifyStateCookieName(), { path: "/" });
+  if (query.error || !query.code || !query.state || !expected || query.state !== expected) {
+    return reply.redirect("/?spotify=denied");
+  }
+  try {
+    const origin = requestOrigin(request);
+    const tokens = await exchangeCode(query.code, redirectUri(origin.proto, origin.host));
+    reply.setCookie(spotifyCookieName(), sealSpotifySession(tokens), spotifyCookieOptions());
+    return reply.redirect("/?spotify=connected");
+  } catch {
+    return reply.redirect("/?spotify=failed");
+  }
+});
+
+app.post("/api/spotify/disconnect", async (_request, reply) => {
+  reply.clearCookie(spotifyCookieName(), { path: "/" });
+  return { ok: true };
+});
+
+app.post("/api/spotify/play", async (request, reply) => {
+  if (!spotifyConfigured()) return reply.code(503).send({ error: "not_configured" });
+  const body = request.body as { title?: string; artist?: string };
+  const title = body.title?.trim() ?? "";
+  const artist = body.artist?.trim() ?? "";
+  if (!title) return reply.code(400).send({ error: "missing_title" });
+  try {
+    const tokens = await spotifySession(request, reply);
+    if (!tokens) return reply.code(401).send({ error: "not_connected" });
+    const track = await findTrack(tokens.access, title, artist);
+    if (!track) return reply.code(404).send({ error: "not_found" });
+    const started = await playTrack(tokens.access, track.uri);
+    return { ok: true, title: track.title, artist: track.artist, device: started.device };
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "NoDevice") return reply.code(409).send({ error: "no_device" });
+    if (name === "PremiumRequired") return reply.code(403).send({ error: "premium_required" });
+    request.log.warn({ err: error }, "spotify_play");
+    return reply.code(502).send({ error: "spotify_failed" });
+  }
+});
+
+app.post("/api/spotify/pause", async (request, reply) => {
+  if (!spotifyConfigured()) return { ok: true };
+  try {
+    const tokens = await spotifySession(request, reply);
+    if (tokens) await pausePlayback(tokens.access);
+    return { ok: true };
+  } catch (error) {
+    request.log.warn({ err: error }, "spotify_pause");
+    return { ok: true };
   }
 });
 

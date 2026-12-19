@@ -217,6 +217,9 @@ function Game() {
   const [voiceReady, setVoiceReady] = useState(false);
   const [submitted, setSubmitted] = useState("");
   const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null);
+  const [spotify, setSpotify] = useState<{ configured: boolean; connected: boolean; premium: boolean; name: string | null } | null>(null);
+  const [playState, setPlayState] = useState<"idle" | "starting" | "playing" | "fallback">("idle");
+  const playKey = useRef("");
   const stateRef = useRef(state);
   const speechRef = useRef(new SpeechInput());
   const confirmRef = useRef<{ answerId: string; candidate: { title: string; artist: string } } | null>(null);
@@ -247,7 +250,67 @@ function Game() {
     if (!authed) return;
     void loadVoiceConfig().then(() => setVoiceReady(true));
     speechRef.current.onLevel = (level) => document.documentElement.style.setProperty("--mic", level.toFixed(3));
+    void api<{ configured: boolean; connected: boolean; premium: boolean; name: string | null }>("/api/spotify/status")
+      .then(setSpotify)
+      .catch(() => setSpotify({ configured: false, connected: false, premium: false, name: null }));
+    const flag = new URLSearchParams(window.location.search).get("spotify");
+    if (flag) {
+      window.history.replaceState({}, "", window.location.pathname);
+      setShowSettings(true);
+      if (flag === "connected") setNotice("Spotify är kopplat.");
+      else if (flag === "missing") setNotice("Spotify är inte konfigurerat på servern.");
+      else setNotice("Spotify-kopplingen avbröts.");
+    }
   }, [authed]);
+
+  useEffect(() => {
+    const waiting = state.phase === "waiting_playing" || (state.phase === "paused" && state.resumePhase === "waiting_playing");
+    if (!waiting || !state.lastVerdict?.approved) {
+      if (!waiting) {
+        playKey.current = "";
+        setPlayState("idle");
+      }
+      return;
+    }
+    if (state.phase === "paused" || !spotify) return;
+    const key = `${state.lastVerdict.title}|${state.lastVerdict.artist}`;
+    if (playKey.current === key) return;
+    playKey.current = key;
+    if (!spotify.connected) {
+      setPlayState("fallback");
+      return;
+    }
+    setPlayState("starting");
+    const title = state.lastVerdict.title;
+    const artist = state.lastVerdict.artist;
+    void fetch("/api/spotify/play", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, artist }),
+    })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        if (response.ok) {
+          setPlayState("playing");
+          return;
+        }
+        if (response.status === 401 && body.error === "unauthorized") {
+          setAuthed(false);
+          return;
+        }
+        setPlayState("fallback");
+        if (body.error === "no_device") setNotice("Öppna Spotify på en enhet, eller be bilen spela låten.");
+        else if (body.error === "premium_required") setNotice("Spotify Premium krävs för att starta låten.");
+        else if (body.error === "not_found") setNotice("Låten hittades inte på Spotify. Be bilen spela den.");
+        else if (body.error === "not_connected") setNotice("Koppla Spotify i inställningarna, eller be bilen spela låten.");
+        else setNotice("Spotify kunde inte starta låten. Be bilen spela den.");
+      })
+      .catch(() => {
+        setPlayState("fallback");
+        setNotice("Spotify kunde inte starta låten. Be bilen spela den.");
+      });
+  }, [spotify, state.phase, state.resumePhase, state.lastVerdict]);
 
   useEffect(() => {
     const saved = loadTrip();
@@ -573,10 +636,31 @@ function Game() {
             <input type="checkbox" checked={settings.effectsEnabled} onChange={(event) => setSettings({ ...settings, effectsEnabled: event.target.checked })} />
             <span>Ljudeffekter</span>
           </label>
-          <p className="muted">
-            Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
-          </p>
+          <div className="settings-meta">
+            <p className="muted">
+              Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
+            </p>
+            <p className="muted">
+              Spotify: {!spotify?.configured ? "inte konfigurerat" : spotify.connected ? `${spotify.name}${spotify.premium ? "" : ", Premium saknas"}` : "inte kopplat"}
+            </p>
+          </div>
           <div className="key-row">
+            {spotify?.configured && !spotify.connected ? (
+              <a className="key" href="/api/spotify/login">Koppla Spotify</a>
+            ) : null}
+            {spotify?.connected ? (
+              <button
+                className="key"
+                onClick={() => {
+                  void api("/api/spotify/disconnect", { method: "POST" }).then(() => {
+                    setSpotify({ ...spotify, connected: false, premium: false, name: null });
+                    setNotice("Spotify är frånkopplat.");
+                  });
+                }}
+              >
+                Koppla från
+              </button>
+            ) : null}
             <button className="key" onClick={() => { unlockAudio(); void speak("Hej! Så här låter domaren i Låtkedjan."); }}>
               Testa rösten
             </button>
@@ -907,7 +991,11 @@ function Game() {
             {strip}
             {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
               <p className="play-cue">
-                Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}. Tryck sedan Spelar.
+                {playState === "playing"
+                  ? <>Spelar <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}. Tryck sedan Spelar.</>
+                  : playState === "starting"
+                    ? <>Startar <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}.</>
+                    : <>Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}. Tryck sedan Spelar.</>}
               </p>
             ) : null}
             {state.phase === "confirming" ? (
@@ -939,7 +1027,20 @@ function Game() {
               >
                 Spelar
               </button>
-              <button className={`key ${paused ? "ready" : ""}`} onClick={() => dispatch({ type: paused ? "RESUME" : "PAUSE", now: Date.now() })}>
+              <button
+                className={`key ${paused ? "ready" : ""}`}
+                onClick={() => {
+                  if (paused) {
+                    if (state.resumePhase === "waiting_playing") playKey.current = "";
+                    dispatch({ type: "RESUME", now: Date.now() });
+                    return;
+                  }
+                  if (playState === "playing" || playState === "starting") {
+                    void fetch("/api/spotify/pause", { method: "POST", credentials: "include" });
+                  }
+                  dispatch({ type: "PAUSE", now: Date.now() });
+                }}
+              >
                 {paused ? "Fortsätt" : "Paus"}
               </button>
               <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
@@ -953,7 +1054,9 @@ function Game() {
           {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
             <p className="play-cue rack-play-cue">
               <b>{state.lastVerdict.title}</b>
-              <span>{state.lastVerdict.artist}</span>
+              <span>
+                {playState === "playing" ? "Spelar" : playState === "starting" ? "Startar" : "Be bilen"} · {state.lastVerdict.artist}
+              </span>
             </p>
           ) : null}
           {notice ? (
