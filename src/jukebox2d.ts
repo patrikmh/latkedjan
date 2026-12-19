@@ -1,0 +1,841 @@
+import type { Phase, SongRef } from "../shared/types.ts";
+
+/**
+ * The jukebox, drawn in plain 2D canvas: a lit record library along the bottom,
+ * a selector carriage that runs along it, and a large record on a neon-ringed
+ * platter. Every game event becomes a short mechanical sequence: judging scans the
+ * library, approval fetches a record to the platter, rejection pulls one halfway
+ * out, flashes red and drops it back.
+ */
+export interface Jukebox {
+  resize(width: number, height: number): void;
+  setFraming(mode: "backdrop" | "window"): void;
+  setPhase(phase: Phase): void;
+  setSongs(songs: SongRef[]): void;
+  approve(song: SongRef, index: number, star: boolean): void;
+  reject(): void;
+  setAccent(color: string): void;
+  setUrgency(level: number): void;
+  destroy(): void;
+}
+
+const SLOTS = 40;
+const CYAN = "#3fe3ff";
+const AMBER = "#ffb547";
+const RED = "#ff3b55";
+const GOLD = "#ffd76b";
+
+// Label colours for the records in the library: neon-era paper colours.
+const LABELS = [
+  { paper: "#ff4fa3", ink: "#1a0710" },
+  { paper: "#3fe3ff", ink: "#04161c" },
+  { paper: "#ffb547", ink: "#1c1003" },
+  { paper: "#f2efe8", ink: "#15171a" },
+  { paper: "#9a7bff", ink: "#0e0820" },
+  { paper: "#7dffb0", ink: "#04160c" },
+];
+
+const ease = {
+  out: (t: number) => 1 - Math.pow(1 - t, 3),
+  inOut: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  mech: (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2),
+  back: (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2),
+};
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+/** Which library slot holds the n:th record of the chain: spread out, never adjacent. */
+export function slotFor(index: number) {
+  return (index * 11 + 5) % SLOTS;
+}
+
+interface Flight {
+  slot: number;
+  x: number;
+  y: number;
+  r: number;
+  face: number; // 0 = seen edge-on as a spine, 1 = seen face-on
+  color: string;
+  glow: number;
+}
+
+interface Layout {
+  w: number;
+  h: number;
+  cx: number;
+  cy: number;
+  R: number;
+  shelfX: number;
+  shelfW: number;
+  shelfTop: number;
+  shelfH: number;
+  pitch: number;
+  pivotX: number;
+  pivotY: number;
+  armLen: number;
+}
+
+function hexToRgb(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  const n = m ? parseInt(m[1], 16) : 0xff4fa3;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mix(a: string, b: string, t: number) {
+  const x = hexToRgb(a);
+  const y = hexToRgb(b);
+  const c = x.map((v, i) => Math.round(lerp(v, y[i], clamp01(t))));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+function mixArr(a: number[], b: number[], t: number) {
+  const c = a.map((v, i) => Math.round(lerp(v, b[i], clamp01(t))));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+function rgba(color: string, alpha: number) {
+  if (color.startsWith("rgb(")) return color.replace("rgb(", "rgba(").replace(")", `, ${alpha})`);
+  const [r, g, b] = hexToRgb(color);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no 2d canvas");
+  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let width = 300;
+  let height = 150;
+  let framing: "backdrop" | "window" = "window";
+  let phase: Phase = "start";
+  let accent = "#ff4fa3";
+  let urgency = 0;
+  let raf = 0;
+  let last = performance.now();
+  let clock = 0;
+  let layout = computeLayout();
+
+  // Mechanism state.
+  let platterAngle = 0;
+  let platterSpeed = 0;
+  let current: { slot: number; song: SongRef | null; star: boolean } | null = null;
+  let flight: Flight | null = null;
+  let carriage = SLOTS / 2;
+  let carriageGlow = 0.4;
+  let carriageBusy = false;
+  let arm = 0; // 0 = at rest, 1 = on the record
+  let flash: { color: string; alpha: number } = { color: RED, alpha: 0 };
+  let rings: { t: number; color: string }[] = [];
+  let sparks: { a: number; d: number; v: number; life: number; color: string }[] = [];
+  let ringBoost = 0;
+  let shake = 0;
+  // Play feel: the library lights up with every record played, the whole box runs
+  // hotter as the chain grows, and turns hand over with a wave of the next colour.
+  let chainCount = 0;
+  let heat = 0;
+  let playedSlots = new Set<number>();
+  let shown = hexToRgb(accent);
+  let wave: { t: number; color: string; strength: number } | null = null;
+  let lastWave = 0;
+  let floaters: { text: string; t: number; color: string; size: number }[] = [];
+  let dust: { x: number; y: number; v: number; life: number; color: string }[] = [];
+  const slotLift = new Float32Array(SLOTS); // pulled out of the shelf, in spine heights
+  const slotLight = new Float32Array(SLOTS);
+
+  /* ---------- tweens and a sequence queue ---------- */
+
+  type Tween = { start: number; duration: number; update: (t: number) => void; resolve: () => void };
+  let tweens: Tween[] = [];
+  const tween = (seconds: number, update: (t: number) => void) =>
+    new Promise<void>((resolve) => {
+      tweens.push({ start: clock, duration: Math.max(0.001, seconds), update, resolve });
+    });
+  const wait = (seconds: number) => tween(seconds, () => undefined);
+  let queue: Promise<void> = Promise.resolve();
+  const enqueue = (sequence: () => Promise<void>) => {
+    queue = queue.then(sequence).catch((error) => console.warn("jukebox_sequence", error));
+  };
+
+  /* ---------- layout ---------- */
+
+  function computeLayout(): Layout {
+    const w = width;
+    const h = height;
+    const shelfH = Math.min(h * 0.24, 150);
+    const shelfTop = h - shelfH - Math.max(14, h * 0.06);
+    const R = Math.max(40, Math.min((shelfTop - h * 0.08) * 0.46, w * 0.2));
+    const cx = w * 0.5;
+    const cy = h * 0.06 + R * 1.08;
+    const shelfX = w * 0.07;
+    const shelfW = w * 0.86;
+    return {
+      w,
+      h,
+      cx,
+      cy,
+      R,
+      shelfX,
+      shelfW,
+      shelfTop,
+      shelfH,
+      pitch: shelfW / SLOTS,
+      pivotX: cx + R * 1.42,
+      pivotY: cy - R * 0.78,
+      armLen: R * 1.5,
+    };
+  }
+
+  const slotX = (slot: number) => layout.shelfX + layout.pitch * (slot + 0.5);
+  const spineW = () => Math.max(4, layout.pitch * 0.62);
+
+  /* ---------- drawing ---------- */
+
+  function glowStroke(color: string, blur: number, lineWidth: number, path: () => void, alpha = 1) {
+    ctx!.save();
+    ctx!.globalAlpha = alpha;
+    ctx!.strokeStyle = color;
+    ctx!.lineWidth = lineWidth;
+    ctx!.shadowColor = color;
+    ctx!.shadowBlur = blur;
+    ctx!.beginPath();
+    path();
+    ctx!.stroke();
+    // A white-hot core makes the tube read as lit glass.
+    ctx!.shadowBlur = 0;
+    ctx!.globalAlpha = alpha * 0.8;
+    ctx!.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx!.lineWidth = Math.max(1, lineWidth * 0.28);
+    ctx!.beginPath();
+    path();
+    ctx!.stroke();
+    ctx!.restore();
+  }
+
+  function drawBackground() {
+    const { w, h, cx, cy, R } = layout;
+    const g = ctx!.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#0b0d12");
+    g.addColorStop(1, "#06070a");
+    ctx!.fillStyle = g;
+    ctx!.fillRect(0, 0, w, h);
+    // A soft pool of the player's colour behind the platter.
+    const halo = ctx!.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.6);
+    halo.addColorStop(0, rgba(ringColor(), 0.14 + heat * 0.14 + ringBoost * 0.2));
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx!.fillStyle = halo;
+    ctx!.fillRect(0, 0, w, h);
+    // Fine vertical light lines, like the ribs of a jukebox grille.
+    ctx!.save();
+    ctx!.globalAlpha = 0.05;
+    ctx!.strokeStyle = "#ffffff";
+    ctx!.lineWidth = 1;
+    const step = Math.max(14, w / 70);
+    for (let x = step / 2; x < w; x += step) {
+      ctx!.beginPath();
+      ctx!.moveTo(x, 0);
+      ctx!.lineTo(x, layout.shelfTop - 8);
+      ctx!.stroke();
+    }
+    ctx!.restore();
+  }
+
+  function ringColor() {
+    return mixArr(shown, hexToRgb(RED), urgency);
+  }
+
+  function waveLight(i: number) {
+    if (!wave || wave.t < 0) return 0;
+    const x = layout.shelfX + wave.t * layout.shelfW * 1.2 - layout.shelfW * 0.1;
+    const d = (slotX(i) - x) / (layout.pitch * 2.5);
+    return Math.exp(-d * d) * wave.strength;
+  }
+
+  function burst(count: number, colors: string[], from = 1.1) {
+    if (reduced) return;
+    for (let i = 0; i < count; i += 1) {
+      sparks.push({ a: Math.random() * Math.PI * 2, d: from, v: 0.5 + Math.random() * 1.6, life: 0.7 + Math.random() * 0.6, color: colors[i % colors.length] });
+    }
+  }
+
+  function drawDust() {
+    ctx!.save();
+    ctx!.globalCompositeOperation = "lighter";
+    for (const d of dust) {
+      ctx!.fillStyle = rgba(d.color, Math.min(1, d.life) * 0.5);
+      ctx!.beginPath();
+      ctx!.arc(d.x, d.y, 1.6, 0, Math.PI * 2);
+      ctx!.fill();
+    }
+    ctx!.restore();
+  }
+
+  function drawFloaters() {
+    const { cx, cy, R } = layout;
+    for (const f of floaters) {
+      if (f.t < 0) continue;
+      const k = ease.out(clamp01(f.t));
+      const alpha = f.t < 0.15 ? f.t / 0.15 : 1 - clamp01((f.t - 0.6) / 0.4);
+      ctx!.save();
+      ctx!.globalAlpha = alpha;
+      ctx!.textAlign = "center";
+      ctx!.textBaseline = "middle";
+      const size = R * f.size * (0.85 + 0.15 * ease.back(clamp01(f.t * 3)));
+      ctx!.font = `600 ${size}px "LK Sans", system-ui, sans-serif`;
+      ctx!.shadowColor = f.color;
+      ctx!.shadowBlur = 24;
+      ctx!.fillStyle = f.color;
+      const y = cy - R * 0.2 - k * R * 0.5;
+      ctx!.fillText(f.text, cx, y);
+      ctx!.shadowBlur = 0;
+      ctx!.fillStyle = "rgba(255,255,255,0.85)";
+      ctx!.fillText(f.text, cx, y);
+      ctx!.restore();
+    }
+  }
+
+  function drawRecord(x: number, y: number, r: number, face: number, angle: number, slot: number, song: SongRef | null, glowColor?: string, glow = 0) {
+    const label = LABELS[slot % LABELS.length];
+    ctx!.save();
+    ctx!.translate(x, y);
+    ctx!.scale(Math.max(0.03, face), 1);
+    if (glowColor && glow > 0) {
+      ctx!.shadowColor = glowColor;
+      ctx!.shadowBlur = 30 * glow;
+    }
+    const disc = ctx!.createRadialGradient(0, 0, r * 0.3, 0, 0, r);
+    disc.addColorStop(0, "#16181c");
+    disc.addColorStop(0.97, "#08090b");
+    disc.addColorStop(1, "#24272c");
+    ctx!.fillStyle = disc;
+    ctx!.beginPath();
+    ctx!.arc(0, 0, r, 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.shadowBlur = 0;
+    // Grooves.
+    ctx!.strokeStyle = "rgba(255,255,255,0.045)";
+    ctx!.lineWidth = 1;
+    for (let k = 0.42; k < 0.96; k += 0.045) {
+      ctx!.beginPath();
+      ctx!.arc(0, 0, r * k, 0, Math.PI * 2);
+      ctx!.stroke();
+    }
+    // Sheen stays still while the record turns, as under a fixed lamp.
+    if (typeof ctx!.createConicGradient === "function") {
+      const sheen = ctx!.createConicGradient(-0.6, 0, 0);
+      sheen.addColorStop(0, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.06, "rgba(255,255,255,0.13)");
+      sheen.addColorStop(0.14, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.5, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.56, "rgba(255,255,255,0.09)");
+      sheen.addColorStop(0.64, "rgba(255,255,255,0)");
+      sheen.addColorStop(1, "rgba(255,255,255,0)");
+      ctx!.fillStyle = sheen;
+      ctx!.beginPath();
+      ctx!.arc(0, 0, r * 0.97, 0, Math.PI * 2);
+      ctx!.arc(0, 0, r * 0.4, 0, Math.PI * 2, true);
+      ctx!.fill();
+    }
+    // Label, which turns with the record.
+    ctx!.rotate(angle);
+    ctx!.fillStyle = label.paper;
+    ctx!.beginPath();
+    ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.strokeStyle = rgba(label.ink, 0.35);
+    ctx!.lineWidth = Math.max(1, r * 0.008);
+    ctx!.beginPath();
+    ctx!.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+    ctx!.stroke();
+    if (r > 50 && face > 0.6) {
+      const title = song?.title ?? "Låtkedjan";
+      const artist = song?.artist ?? "45 varv";
+      ctx!.fillStyle = label.ink;
+      ctx!.textAlign = "center";
+      ctx!.textBaseline = "middle";
+      let size = r * 0.085;
+      ctx!.font = `700 ${size}px "LK Typewriter", monospace`;
+      while (ctx!.measureText(title).width > r * 0.56 && size > r * 0.05) {
+        size -= 1;
+        ctx!.font = `700 ${size}px "LK Typewriter", monospace`;
+      }
+      ctx!.fillText(title, 0, -r * 0.12, r * 0.6);
+      ctx!.font = `500 ${r * 0.06}px "LK Sans", sans-serif`;
+      ctx!.fillText(artist, 0, r * 0.13, r * 0.54);
+    }
+    ctx!.fillStyle = "#050506";
+    ctx!.beginPath();
+    ctx!.arc(0, 0, Math.max(2, r * 0.025), 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.restore();
+  }
+
+  function drawPlatter() {
+    const { cx, cy, R } = layout;
+    const color = ringColor();
+    const pulseRate = phase === "listening" ? 6 : 1.6 + urgency * 6;
+    const pulse = 0.5 + 0.5 * Math.sin(clock * pulseRate);
+    // Platter well.
+    ctx!.fillStyle = "#0e1014";
+    ctx!.beginPath();
+    ctx!.arc(cx, cy, R * 1.04, 0, Math.PI * 2);
+    ctx!.fill();
+    // Neon ring.
+    const width = Math.max(3, R * 0.028);
+    glowStroke(color, 20 + heat * 16 + 18 * ringBoost + 8 * pulse, width, () => ctx!.arc(cx, cy, R * 1.1, 0, Math.PI * 2), 0.75 + 0.25 * pulse);
+    glowStroke(CYAN, 12, Math.max(1.5, width * 0.4), () => ctx!.arc(cx, cy, R * 1.16, -Math.PI * 0.92, -Math.PI * 0.08), 0.55);
+    // While someone speaks, the ring grows a crown of level bars.
+    if (phase === "listening") {
+      ctx!.save();
+      ctx!.strokeStyle = color;
+      ctx!.shadowColor = color;
+      ctx!.shadowBlur = 12;
+      ctx!.lineCap = "round";
+      ctx!.lineWidth = Math.max(2, R * 0.018);
+      const bars = 64;
+      for (let i = 0; i < bars; i += 1) {
+        const a = (i / bars) * Math.PI * 2;
+        const level = 0.25 + 0.75 * Math.abs(Math.sin(clock * 7 + i * 1.7) * Math.sin(clock * 3.1 + i * 0.6));
+        const r0 = R * 1.17;
+        const r1 = r0 + R * 0.14 * level;
+        ctx!.beginPath();
+        ctx!.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx!.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx!.stroke();
+      }
+      ctx!.restore();
+    }
+    // Ticks around the ring, lit one by one while the judge thinks.
+    if (phase === "judging") {
+      ctx!.save();
+      const ticks = 48;
+      for (let i = 0; i < ticks; i += 1) {
+        const a = (i / ticks) * Math.PI * 2 - Math.PI / 2;
+        const lit = (clock * 24 - i) % ticks;
+        const on = lit >= 0 && lit < 10 ? 1 - lit / 10 : 0.08;
+        ctx!.strokeStyle = rgba(AMBER, on);
+        ctx!.lineWidth = Math.max(2, R * 0.016);
+        ctx!.beginPath();
+        ctx!.moveTo(cx + Math.cos(a) * R * 1.18, cy + Math.sin(a) * R * 1.18);
+        ctx!.lineTo(cx + Math.cos(a) * R * 1.26, cy + Math.sin(a) * R * 1.26);
+        ctx!.stroke();
+      }
+      ctx!.restore();
+    }
+    for (const ring of rings) {
+      if (ring.t < 0) continue;
+      const k = ease.out(ring.t);
+      glowStroke(ring.color, 24, Math.max(2, R * 0.02) * (1 - k), () => ctx!.arc(cx, cy, R * (1.1 + k * 0.9), 0, Math.PI * 2), 1 - ring.t);
+    }
+    if (current) drawRecord(cx, cy, R, 1, platterAngle, current.slot, current.song, current.star ? GOLD : undefined, current.star ? 0.6 : 0);
+    else {
+      // An empty mat: fine rings and a lit spindle waiting for a record.
+      ctx!.save();
+      ctx!.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx!.lineWidth = 1;
+      for (let k = 0.2; k < 1; k += 0.08) {
+        ctx!.beginPath();
+        ctx!.arc(cx, cy, R * k, 0, Math.PI * 2);
+        ctx!.stroke();
+      }
+      ctx!.fillStyle = "#e9edf3";
+      ctx!.shadowColor = color;
+      ctx!.shadowBlur = 18;
+      ctx!.beginPath();
+      ctx!.arc(cx, cy, Math.max(3, R * 0.03), 0, Math.PI * 2);
+      ctx!.fill();
+      ctx!.restore();
+    }
+  }
+
+  function drawArm() {
+    const { pivotX, pivotY, armLen, R, cx, cy } = layout;
+    // Rest angle points down the right side; play angle reaches the outer groove.
+    const target = Math.atan2(cy + R * 0.25 - pivotY, cx + R * 0.6 - pivotX);
+    const rest = Math.PI / 2 - 0.08;
+    const a = lerp(rest, target, ease.inOut(arm));
+    const tipX = pivotX + Math.cos(a) * armLen;
+    const tipY = pivotY + Math.sin(a) * armLen;
+    ctx!.save();
+    ctx!.lineCap = "round";
+    ctx!.strokeStyle = "#5d636d";
+    ctx!.lineWidth = Math.max(3, R * 0.03);
+    ctx!.beginPath();
+    ctx!.moveTo(pivotX, pivotY);
+    ctx!.lineTo(tipX, tipY);
+    ctx!.stroke();
+    ctx!.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx!.lineWidth = Math.max(1, R * 0.008);
+    ctx!.beginPath();
+    ctx!.moveTo(pivotX, pivotY);
+    ctx!.lineTo(tipX, tipY);
+    ctx!.stroke();
+    // Headshell.
+    ctx!.translate(tipX, tipY);
+    ctx!.rotate(a);
+    ctx!.fillStyle = "#c9ced6";
+    ctx!.fillRect(-R * 0.02, -R * 0.04, R * 0.1, R * 0.08);
+    ctx!.restore();
+    // Pivot, with a small status lamp.
+    ctx!.fillStyle = "#1c1f25";
+    ctx!.beginPath();
+    ctx!.arc(pivotX, pivotY, R * 0.1, 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.save();
+    ctx!.fillStyle = arm > 0.5 ? CYAN : "#2a2f37";
+    ctx!.shadowColor = CYAN;
+    ctx!.shadowBlur = arm > 0.5 ? 14 : 0;
+    ctx!.beginPath();
+    ctx!.arc(pivotX, pivotY, R * 0.035, 0, Math.PI * 2);
+    ctx!.fill();
+    ctx!.restore();
+  }
+
+  function drawShelf() {
+    const { shelfX, shelfW, shelfTop, shelfH, pitch } = layout;
+    const sw = spineW();
+    // Shelf body.
+    ctx!.fillStyle = "#0c0e12";
+    ctx!.fillRect(shelfX - 10, shelfTop - 6, shelfW + 20, shelfH + 12);
+    // Spines.
+    for (let i = 0; i < SLOTS; i += 1) {
+      if (current?.slot === i || flight?.slot === i) continue;
+      const lift = slotLift[i];
+      const x = slotX(i) - sw / 2;
+      const y = shelfTop - lift * shelfH;
+      const near = Math.max(0, 1 - Math.abs(carriage - i) / 1.6) * carriageGlow;
+      const played = playedSlots.has(i) ? 0.5 + 0.12 * Math.sin(clock * 2 + i) : 0;
+      const light = Math.min(1, Math.max(near, slotLight[i], played, waveLight(i)));
+      const label = LABELS[i % LABELS.length];
+      const sleeve = ctx!.createLinearGradient(0, y, 0, y + shelfH);
+      sleeve.addColorStop(0, mix("#262a33", "#3a404c", light));
+      sleeve.addColorStop(1, mix("#14161b", "#232832", light));
+      ctx!.fillStyle = sleeve;
+      ctx!.fillRect(x, y, sw, shelfH);
+      ctx!.save();
+      if (light > 0.3) {
+        ctx!.shadowColor = label.paper;
+        ctx!.shadowBlur = 16 * light;
+      }
+      ctx!.fillStyle = rgba(label.paper, 0.55 + 0.45 * light);
+      ctx!.fillRect(x, y + shelfH * 0.3, sw, shelfH * 0.22);
+      ctx!.restore();
+      const wl = waveLight(i);
+      if (wave && wl > 0.04) {
+        ctx!.save();
+        ctx!.globalCompositeOperation = "lighter";
+        ctx!.shadowColor = wave.color;
+        ctx!.shadowBlur = 22 * wl;
+        ctx!.fillStyle = rgba(wave.color, 0.55 * wl);
+        ctx!.fillRect(x, y, sw, shelfH);
+        ctx!.restore();
+      }
+      ctx!.fillStyle = "rgba(255,255,255,0.18)";
+      ctx!.fillRect(x, y, sw, 1.5);
+      ctx!.fillStyle = "rgba(255,255,255,0.07)";
+      ctx!.fillRect(x, y, 1, shelfH);
+    }
+    const spill = ctx!.createLinearGradient(0, shelfTop + shelfH, 0, shelfTop);
+    spill.addColorStop(0, "rgba(63,227,255,0.1)");
+    spill.addColorStop(1, "rgba(63,227,255,0)");
+    ctx!.save();
+    ctx!.globalCompositeOperation = "lighter";
+    ctx!.fillStyle = spill;
+    ctx!.fillRect(shelfX - 10, shelfTop, shelfW + 20, shelfH);
+    ctx!.restore();
+    // Front lip hides the lower part of a pulled record, then the neon strip.
+    ctx!.fillStyle = "#0a0b0e";
+    ctx!.fillRect(shelfX - 10, shelfTop + shelfH, shelfW + 20, 8);
+    const stripColor = urgency > 0 ? mixArr(hexToRgb(CYAN), hexToRgb(RED), urgency) : CYAN;
+    glowStroke(stripColor, 18 + heat * 14, 3, () => {
+      ctx!.moveTo(shelfX - 4, shelfTop + shelfH + 10);
+      ctx!.lineTo(shelfX + shelfW + 4, shelfTop + shelfH + 10);
+    }, 0.85);
+    // Carriage: an amber bracket with a beam up through the library.
+    const cxp = slotX(carriage);
+    const beam = ctx!.createLinearGradient(0, shelfTop - shelfH * 0.6, 0, shelfTop + shelfH);
+    beam.addColorStop(0, "rgba(255,181,71,0)");
+    beam.addColorStop(1, rgba(AMBER, 0.28 * carriageGlow));
+    ctx!.save();
+    ctx!.globalCompositeOperation = "lighter";
+    ctx!.fillStyle = beam;
+    ctx!.fillRect(cxp - pitch * 0.9, shelfTop - shelfH * 0.6, pitch * 1.8, shelfH * 1.6);
+    ctx!.restore();
+    glowStroke(AMBER, 16, 3, () => {
+      ctx!.moveTo(cxp - pitch * 0.8, shelfTop + shelfH + 18);
+      ctx!.lineTo(cxp - pitch * 0.8, shelfTop + shelfH + 24);
+      ctx!.lineTo(cxp + pitch * 0.8, shelfTop + shelfH + 24);
+      ctx!.lineTo(cxp + pitch * 0.8, shelfTop + shelfH + 18);
+    }, 0.4 + 0.6 * carriageGlow);
+  }
+
+  function drawFlight() {
+    if (!flight) return;
+    const { shelfH } = layout;
+    if (flight.face < 0.15) {
+      // Still a spine: draw it as one, glowing.
+      const sw = spineW();
+      const label = LABELS[flight.slot % LABELS.length];
+      ctx!.save();
+      ctx!.shadowColor = flight.color;
+      ctx!.shadowBlur = 24 * flight.glow;
+      ctx!.fillStyle = "#2a2f38";
+      ctx!.fillRect(flight.x - sw / 2, flight.y - shelfH / 2, sw, shelfH);
+      ctx!.shadowBlur = 0;
+      ctx!.fillStyle = label.paper;
+      ctx!.fillRect(flight.x - sw / 2, flight.y - shelfH * 0.14, sw, shelfH * 0.28);
+      ctx!.restore();
+      return;
+    }
+    const song = current && current.slot === flight.slot ? current.song : pendingSong;
+    drawRecord(flight.x, flight.y, flight.r, flight.face, 0, flight.slot, song, flight.color, flight.glow);
+  }
+
+  function drawSparks() {
+    const { cx, cy, R } = layout;
+    ctx!.save();
+    ctx!.globalCompositeOperation = "lighter";
+    for (const s of sparks) {
+      const x = cx + Math.cos(s.a) * s.d * R;
+      const y = cy + Math.sin(s.a) * s.d * R;
+      ctx!.fillStyle = rgba(s.color, s.life);
+      ctx!.beginPath();
+      ctx!.arc(x, y, Math.max(1.2, R * 0.012), 0, Math.PI * 2);
+      ctx!.fill();
+    }
+    ctx!.restore();
+  }
+
+  let pendingSong: SongRef | null = null;
+
+  function frame(now: number) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    clock += dt;
+
+    for (const t of [...tweens]) {
+      const k = clamp01((clock - t.start) / t.duration);
+      t.update(k);
+      if (k >= 1) {
+        tweens = tweens.filter((x) => x !== t);
+        t.resolve();
+      }
+    }
+
+    const spinning = !["start", "summary", "paused", "chain_broken", "theme", "theme_reveal"].includes(phase) && current;
+    platterSpeed = lerp(platterSpeed, spinning ? (reduced ? 1.2 : 4.7) : 0, Math.min(1, dt * 2));
+    platterAngle += platterSpeed * dt;
+    ringBoost = Math.max(0, ringBoost - dt * 1.2);
+    flash.alpha = Math.max(0, flash.alpha - dt * 2.2);
+    shake = Math.max(0, shake - dt * 3);
+    rings = rings.map((r) => ({ ...r, t: r.t + dt * 1.4 })).filter((r) => r.t < 1);
+    sparks = sparks
+      .map((s) => ({ ...s, d: s.d + s.v * dt, v: s.v * 0.96, life: s.life - dt * 0.9 }))
+      .filter((s) => s.life > 0);
+    for (let i = 0; i < SLOTS; i += 1) slotLight[i] = Math.max(0, slotLight[i] - dt * 1.5);
+    const target = hexToRgb(accent);
+    shown = shown.map((v, i) => lerp(v, target[i], Math.min(1, dt * 3)));
+    heat = lerp(heat, Math.min(1, chainCount / 10), Math.min(1, dt * 1.5));
+    if (wave) {
+      wave.t += dt * 0.9;
+      if (wave.t > 1.2) wave = null;
+    } else if (phase === "turn" && clock - lastWave > 7 && !reduced) {
+      wave = { t: 0, color: ringColor(), strength: 0.45 };
+      lastWave = clock;
+    }
+    floaters = floaters.map((f) => ({ ...f, t: f.t + dt / 1.4 })).filter((f) => f.t < 1);
+    if (!reduced) {
+      const rate = 3 + heat * 26;
+      if (Math.random() < rate * dt) {
+        const colors = [ringColor(), CYAN, AMBER];
+        dust.push({ x: layout.shelfX + Math.random() * layout.shelfW, y: layout.shelfTop + layout.shelfH + 8, v: 18 + Math.random() * 40, life: 1.6 + Math.random() * 1.4, color: colors[Math.floor(Math.random() * 3)] });
+      }
+    }
+    dust = dust.map((d) => ({ ...d, y: d.y - d.v * dt, x: d.x + Math.sin(clock * 2 + d.v) * 6 * dt, life: d.life - dt * 0.6 })).filter((d) => d.life > 0 && d.y > 0);
+
+    if (!carriageBusy) {
+      if (phase === "judging") {
+        carriage = SLOTS / 2 + Math.sin(clock * (reduced ? 0.8 : 2.4)) * (SLOTS / 2 - 1.5);
+        carriageGlow = lerp(carriageGlow, 1, dt * 4);
+        slotLight[Math.round(carriage)] = Math.max(slotLight[Math.round(carriage)], 0.9);
+      } else {
+        carriageGlow = lerp(carriageGlow, phase === "listening" ? 0.7 : 0.35, dt * 3);
+      }
+    }
+
+    ctx!.save();
+    ctx!.setTransform(canvas.width / layout.w, 0, 0, canvas.height / layout.h, 0, 0);
+    if (shake > 0) ctx!.translate(Math.sin(clock * 70) * shake * 6, 0);
+    drawBackground();
+    drawDust();
+    drawShelf();
+    drawPlatter();
+    drawSparks();
+    drawArm();
+    drawFlight();
+    drawFloaters();
+    if (urgency > 0.3) {
+      const beat = Math.pow(Math.max(0, Math.sin(clock * (4 + urgency * 4))), 6);
+      const v = ctx!.createRadialGradient(layout.w / 2, layout.h / 2, Math.min(layout.w, layout.h) * 0.35, layout.w / 2, layout.h / 2, Math.max(layout.w, layout.h) * 0.7);
+      v.addColorStop(0, "rgba(255,59,85,0)");
+      v.addColorStop(1, rgba(RED, 0.25 * urgency * beat));
+      ctx!.fillStyle = v;
+      ctx!.fillRect(0, 0, layout.w, layout.h);
+    }
+    if (flash.alpha > 0) {
+      ctx!.fillStyle = rgba(flash.color, flash.alpha * 0.22);
+      ctx!.fillRect(-20, 0, layout.w + 40, layout.h);
+    }
+    if (framing === "backdrop") {
+      ctx!.fillStyle = "rgba(5,6,8,0.55)";
+      ctx!.fillRect(0, 0, layout.w, layout.h);
+    }
+    ctx!.restore();
+
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* ---------- sequences ---------- */
+
+  async function moveCarriage(to: number, seconds: number) {
+    carriageBusy = true;
+    const from = carriage;
+    carriageGlow = 1;
+    await tween(seconds, (t) => {
+      carriage = lerp(from, to, ease.mech(t));
+    });
+  }
+
+  async function returnCurrent() {
+    if (!current) return;
+    const back = current;
+    await tween(0.22, (t) => (arm = 1 - t));
+    const { cx, cy, R, shelfTop, shelfH } = layout;
+    current = null;
+    pendingSong = back.song;
+    flight = { slot: back.slot, x: cx, y: cy, r: R, face: 1, color: CYAN, glow: 0.3 };
+    const ex = slotX(back.slot);
+    const ey = shelfTop - shelfH * 0.6;
+    await Promise.all([
+      moveCarriage(back.slot, 0.55),
+      tween(0.55, (t) => {
+        const k = ease.inOut(t);
+        flight!.x = lerp(cx, ex, k);
+        flight!.y = lerp(cy, ey, k) - Math.sin(Math.PI * k) * R * 0.25;
+        flight!.r = lerp(R, shelfH / 2, k);
+        flight!.face = lerp(1, 0.05, ease.inOut(clamp01(t * 1.2)));
+      }),
+    ]);
+    await tween(0.16, (t) => (flight!.y = lerp(ey, shelfTop + shelfH / 2, ease.out(t))));
+    slotLight[back.slot] = 1;
+    flight = null;
+  }
+
+  async function fetchRecord(slot: number, song: SongRef, star: boolean) {
+    const { cx, cy, R, shelfTop, shelfH } = layout;
+    pendingSong = song;
+    await moveCarriage(slot, 0.5);
+    slotLight[slot] = 1;
+    const color = star ? GOLD : accent;
+    flight = { slot, x: slotX(slot), y: shelfTop + shelfH / 2, r: shelfH / 2, face: 0.05, color, glow: 1 };
+    const sy = flight.y;
+    const top = shelfTop - shelfH * 0.7;
+    await tween(0.22, (t) => (flight!.y = lerp(sy, top, ease.out(t))));
+    const sx = flight.x;
+    carriageBusy = false;
+    await tween(0.7, (t) => {
+      const k = ease.inOut(t);
+      flight!.x = lerp(sx, cx, k);
+      flight!.y = lerp(top, cy, k) - Math.sin(Math.PI * k) * R * 0.35;
+      flight!.r = lerp(shelfH / 2, R, ease.out(t));
+      flight!.face = lerp(0.05, 1, ease.inOut(clamp01(t * 1.25)));
+    });
+    current = { slot, song, star };
+    flight = null;
+    ringBoost = 1;
+    rings.push({ t: 0, color }, { t: -0.25, color: star ? GOLD : CYAN });
+    playedSlots.add(slot);
+    burst(star ? 70 : 36, star ? [GOLD, "#fff3c4"] : [color, CYAN]);
+    floaters.push({ text: star ? "★ +1" : "+1", t: 0, color: star ? GOLD : color, size: 0.34 });
+    if (chainCount > 0 && chainCount % 5 === 0) {
+      // A milestone: the whole box goes off.
+      ringBoost = 1.6;
+      rings.push({ t: -0.5, color: GOLD }, { t: -0.75, color: CYAN }, { t: -1, color });
+      burst(140, [GOLD, CYAN, color, AMBER], 0.3);
+      wave = { t: 0, color: GOLD, strength: 1 };
+      floaters.push({ text: `${chainCount} i rad!`, t: -0.35, color: GOLD, size: 0.42 });
+    }
+    await tween(0.3, (t) => (arm = ease.back(t)));
+  }
+
+  /* ---------- public API ---------- */
+
+  function resize(w: number, h: number) {
+    width = Math.max(1, w);
+    height = Math.max(1, h);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    layout = computeLayout();
+  }
+
+  raf = requestAnimationFrame(frame);
+
+  return {
+    resize,
+    setFraming(mode) {
+      framing = mode;
+    },
+    setPhase(next) {
+      phase = next;
+    },
+    setSongs(songs) {
+      flight = null;
+      chainCount = songs.length;
+      playedSlots = new Set(songs.map((_, i) => slotFor(i)));
+      const index = songs.length - 1;
+      current = index >= 0 ? { slot: slotFor(index), song: songs[index], star: false } : null;
+      arm = current ? 1 : 0;
+    },
+    approve(song, index, star) {
+      chainCount = index + 1;
+      enqueue(async () => {
+        await returnCurrent();
+        await fetchRecord(slotFor(index), song, star);
+        carriageBusy = false;
+      });
+    },
+    reject() {
+      enqueue(async () => {
+        const taken = new Set([current?.slot]);
+        let slot = Math.floor(Math.random() * SLOTS);
+        while (taken.has(slot)) slot = (slot + 1) % SLOTS;
+        await moveCarriage(slot, 0.4);
+        await tween(0.2, (t) => (slotLift[slot] = 0.55 * ease.out(t)));
+        flash = { color: RED, alpha: 1 };
+        floaters.push({ text: "✕", t: 0, color: RED, size: 0.4 });
+        shake = reduced ? 0 : 1;
+        slotLight[slot] = 1;
+        await wait(0.35);
+        await tween(0.22, (t) => (slotLift[slot] = 0.55 * (1 - t * t)));
+        carriageBusy = false;
+      });
+    },
+    setAccent(color) {
+      if (!/^#[0-9a-f]{6}$/i.test(color) || color === accent) return;
+      accent = color;
+      // The turn passes: a wave of the next player's colour runs through the library.
+      wave = { t: 0, color, strength: 1 };
+      lastWave = clock;
+    },
+    setUrgency(level) {
+      urgency = clamp01(level);
+    },
+    destroy() {
+      cancelAnimationFrame(raf);
+      tweens = [];
+    },
+  };
+}

@@ -10,19 +10,25 @@ const DEMO_SONGS: SongRef[] = [
   { title: "Cherry Cherry", artist: "Neil Diamond", lengthMs: 160000 },
   { title: "Peaches", artist: "The Stranglers", lengthMs: 240000 },
   { title: "Watermelon Sugar", artist: "Harry Styles", lengthMs: 174000 },
+  { title: "Lemon Tree", artist: "Fool's Garden", lengthMs: 191000 },
+  { title: "Kiwi", artist: "Harry Styles", lengthMs: 176000 },
+  { title: "Banana Pancakes", artist: "Jack Johnson", lengthMs: 191000 },
 ];
+const COLORS = ["#ff5fa8", "#4fe8d0"];
 
-type Step = { phase: Phase; wait: number; add?: boolean; reject?: boolean };
+type Step = { phase: Phase; wait: number; add?: boolean; reject?: boolean; urgent?: boolean };
 const SCRIPT: Step[] = [
-  { phase: "turn", wait: 2500 },
+  { phase: "turn", wait: 2200 },
   { phase: "listening", wait: 1800 },
-  { phase: "judging", wait: 2200 },
-  { phase: "waiting_playing", wait: 4500, add: true },
-  { phase: "turn", wait: 2500 },
   { phase: "judging", wait: 2000 },
-  { phase: "turn", wait: 3500, reject: true },
-  { phase: "judging", wait: 2000 },
-  { phase: "waiting_playing", wait: 4500, add: true },
+  { phase: "waiting_playing", wait: 3800, add: true },
+  { phase: "turn", wait: 2600, urgent: true },
+  { phase: "judging", wait: 1800 },
+  { phase: "turn", wait: 3000, reject: true },
+  { phase: "judging", wait: 1600 },
+  { phase: "waiting_playing", wait: 3800, add: true },
+  { phase: "judging", wait: 1400 },
+  { phase: "waiting_playing", wait: 3600, add: true },
 ];
 
 export function Demo() {
@@ -30,6 +36,8 @@ export function Demo() {
   const [phase, setPhase] = useState<Phase>("turn");
   const [songs, setSongs] = useState<SongRef[]>([]);
   const [verdict, setVerdict] = useState({ key: "", rejected: false });
+  const [player, setPlayer] = useState(0);
+  const [urgency, setUrgency] = useState(0);
 
   useEffect(() => {
     let step = 0;
@@ -38,10 +46,12 @@ export function Demo() {
     const run = () => {
       const current = SCRIPT[step % SCRIPT.length];
       setPhase(current.phase);
+      setUrgency(current.urgent ? 0.9 : 0);
       if (current.add) {
         count += 1;
         setSongs(DEMO_SONGS.slice(0, ((count - 1) % DEMO_SONGS.length) + 1));
         setVerdict({ key: `ok-${count}`, rejected: false });
+        setPlayer(count % 2);
       }
       if (current.reject) setVerdict({ key: `no-${step}`, rejected: true });
       step += 1;
@@ -60,8 +70,8 @@ export function Demo() {
         verdictKey={verdict.key}
         rejected={verdict.rejected}
         star={false}
-        accent="#e6a1b0"
-        urgency={0}
+        accent={COLORS[player]}
+        urgency={urgency}
       />
       <main className="screen demo">
         <div className="window demo-window" ref={setSlot}>

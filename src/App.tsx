@@ -38,7 +38,7 @@ import {
 
 const config = gameConfig as GameConfig;
 
-const PLAYER_COLORS = ["#e6a1b0", "#8fcbb8"] as const;
+const PLAYER_COLORS = ["#ff5fa8", "#4fe8d0"] as const;
 
 const SAMPLE_THEMES = [
   "Städer",

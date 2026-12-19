@@ -1,12 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Phase, SongRef } from "../shared/types.ts";
-import type { Jukebox } from "./jukebox3d.ts";
+import type { Jukebox } from "./jukebox2d.ts";
 
 /**
  * The jukebox behind the interface. One fixed canvas for the whole app: on menus it
  * fills the screen as a dim backdrop, in play it moves into the window the layout
- * leaves for it. If 3D cannot start, a flat turntable takes its place in the window.
+ * leaves for it. If the canvas cannot start, a flat turntable takes its place in the window.
  */
+/** Lights the window's neon frame for a moment, timed with the mechanism. */
+function flashSlot(slot: HTMLElement | null, kind: "ok" | "bad" | "milestone") {
+  if (!slot) return;
+  slot.dataset.flash = "";
+  void slot.offsetWidth;
+  slot.dataset.flash = kind;
+  window.setTimeout(() => {
+    if (slot.dataset.flash === kind) delete slot.dataset.flash;
+  }, 2600);
+}
+
 export function Stage({
   slot,
   phase,
@@ -32,12 +43,12 @@ export function Stage({
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const knownChain = useRef(songs.length);
 
-  // Start three.js once.
+  // Start the jukebox once.
   useEffect(() => {
     let cancelled = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    void import("./jukebox3d.ts")
+    void import("./jukebox2d.ts")
       .then(({ createJukebox }) => createJukebox(canvas))
       .then((jukebox) => {
         if (cancelled) {
@@ -124,6 +135,7 @@ export function Stage({
     if (songs.length > knownChain.current) {
       const index = songs.length - 1;
       jukebox.approve(songs[index], index, star);
+      flashSlot(slot, (index + 1) % 5 === 0 ? "milestone" : "ok");
     } else {
       jukebox.setSongs(songs);
     }
@@ -132,7 +144,10 @@ export function Stage({
   }, [songs.length, status]);
 
   useEffect(() => {
-    if (verdictKey && rejected) jukeboxRef.current?.reject();
+    if (verdictKey && rejected) {
+      jukeboxRef.current?.reject();
+      flashSlot(slot, "bad");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [verdictKey]);
 
