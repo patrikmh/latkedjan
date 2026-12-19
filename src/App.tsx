@@ -853,8 +853,8 @@ function Game() {
           <Plate size="small" />
           <div className="marquee-theme">
             <h1 className="theme-name">{state.theme?.name ?? "Låtkedjan"}</h1>
-            <p className="theme-definition">{state.theme?.definition}</p>
           </div>
+          <p className="theme-definition">{state.theme?.definition}</p>
           <dl className="meters">
             <div className="meter">
               <dt>Liv</dt>
@@ -879,10 +879,14 @@ function Game() {
           <div className="window" ref={setStageSlot}>
             <div className="glass" aria-hidden="true" />
             {state.clockDurationMs > 0 ? <Timer seconds={seconds} ratio={clockRatio} warn={warn} judging={judging} /> : null}
-            {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
+            {showVerdict && state.lastVerdict ? (
+              <p className="window-cue verdict-cue">{state.lastVerdict.reason}</p>
+            ) : state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
               <p className="window-cue">
                 Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}
               </p>
+            ) : caption ? (
+              <p className="window-cue turn-cue">{caption}</p>
             ) : null}
             {paused ? (
               <div className="pause-plate">
@@ -901,11 +905,6 @@ function Game() {
             <div className="console-body">
             {caption ? <p className="instruction">{caption}</p> : null}
             {strip}
-            {notice ? (
-              <p className="notice" role="status" key={notice}>
-                {notice}
-              </p>
-            ) : null}
             {state.phase === "confirming" ? (
               <div className="key-row">
                 <button className="key" onClick={() => void confirmAnswer(true)}>Ja</button>
@@ -946,7 +945,13 @@ function Game() {
         </section>
 
         <footer className="rack-bar">
-          <StripRack songs={state.chainSongs} />
+          {notice ? (
+            <p className="notice" role="status" key={notice}>
+              {notice}
+            </p>
+          ) : (
+            <StripRack songs={state.chainSongs} />
+          )}
           <button className="gear" onClick={() => { cancelSpeech(); setShowSettings(true); }} aria-label="Inställningar">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.7-1.7-.4a6.9 6.9 0 0 1-.6 1.5l1 1.4-1.6 1.6-1.4-1a6.9 6.9 0 0 1-1.5.6l-.4 1.7h-2.2l-.4-1.7a6.9 6.9 0 0 1-1.5-.6l-1.4 1-1.6-1.6 1-1.4a6.9 6.9 0 0 1-.6-1.5l-1.7-.4v-2.2l1.7-.4c.1-.5.3-1 .6-1.5l-1-1.4 1.6-1.6 1.4 1c.5-.3 1-.5 1.5-.6l.4-1.7h2.2l.4 1.7c.5.1 1 .3 1.5.6l1.4-1 1.6 1.6-1 1.4c.3.5.5 1 .6 1.5l1.7.4v2.2Z" />
