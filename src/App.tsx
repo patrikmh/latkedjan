@@ -18,6 +18,9 @@ import {
   Lamps,
   KeyLabel,
   NeonSign,
+  Scrawl,
+  NeonWord,
+  seedOf,
   StripRack,
   Timer,
   TitleStrip,
@@ -61,6 +64,18 @@ interface NowPlaying {
 
 function songKeyOf(song: { title: string; artist: string }): string {
   return `${song.title}|${song.artist}`.toLowerCase();
+}
+
+/** A theme is a name, not a question: no trailing question mark or full stop. */
+function themeTitle(name: string): string {
+  return name.trim().replace(/[?!.…]+$/u, "");
+}
+
+/** At most a handful of words: the short text, or the start of the definition cut at a word. */
+function themeShort(theme: { definition: string; short?: string }): string {
+  const text = screenDefinition(theme).replace(/[.…]+$/u, "");
+  const words = text.split(/\s+/);
+  return words.length <= 7 ? text : words.slice(0, 6).join(" ");
 }
 
 /** The few words on screen: the short text, or the definition up to its first exception. */
@@ -1094,9 +1109,17 @@ function Game() {
       >
         <header className="marquee">
           <Plate size="small" />
-          <div className="marquee-theme" key={state.theme?.name ?? ""}>
-            <h1 className={`theme-name ${(state.theme?.name.length ?? 0) > 22 ? "long" : ""}`}>{state.theme?.name ?? "Låtkedjan"}</h1>
-            {state.theme ? <p className="theme-definition">{screenDefinition(state.theme)}</p> : null}
+          <div className="marquee-theme theme-strip" key={state.theme?.name ?? ""}>
+            <h1 className="theme-name">
+              <span className="sr-only">{themeTitle(state.theme?.name ?? "Låtkedjan")}</span>
+              <Scrawl text={themeTitle(state.theme?.name ?? "Låtkedjan")} seed={seedOf(state.theme?.name ?? "")} />
+            </h1>
+            {state.theme ? (
+              <p className="theme-definition">
+                <span className="sr-only">{themeShort(state.theme)}</span>
+                <Scrawl text={themeShort(state.theme)} seed={seedOf(state.theme.definition)} />
+              </p>
+            ) : null}
           </div>
           <dl className="meters">
             <div className="meter">
@@ -1142,7 +1165,8 @@ function Game() {
             <div className="turn">
               <p className="turn-label header-card" key={turnLabel(state.phase)}>{turnLabel(state.phase)}</p>
               <p className="turn-name" key={state.currentPlayer}>
-                {state.players[state.currentPlayer]}
+                <span className="sr-only">{state.players[state.currentPlayer]}</span>
+                <NeonWord text={state.players[state.currentPlayer] ?? ""} seed={seedOf(state.players[state.currentPlayer] ?? "")} />
               </p>
             </div>
             <div className="console-body">

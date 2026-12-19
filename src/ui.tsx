@@ -1,5 +1,5 @@
 // Presentational pieces of the jukebox interface. No game logic lives here.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SongRef } from "../shared/types.ts";
 
 export function prefersReducedMotion(): boolean {
@@ -108,11 +108,7 @@ export function Lamps({ lives, max }: { lives: number; max: number }) {
           key={index}
           className={`lamp ${index < lives ? "on" : ""} ${changed?.index === index ? changed.kind : ""}`}
         >
-          <svg viewBox="0 0 24 23" aria-hidden="true">
-            <path className="heart-glass" d={HEART} />
-            <path className="heart-tube" d={HEART} />
-            <path className="heart-core" d={HEART} />
-          </svg>
+          <Bulb index={index} />
         </span>
       ))}
     </div>
@@ -403,6 +399,31 @@ const SCRAWL: Record<string, { w: number; s: Stroke[] }> = {
   Ö: { w: 8, s: [[[4, 0], [1, 1.5], [0, 7], [1, 12.5], [4, 14], [7, 12.5], [8, 7], [7, 1.5], [4, 0]], [[2.3, -3], [2.5, -2.2]], [[5.6, -3], [5.8, -2.2]]] },
   Å: { w: 8, s: [[[0, 14], [4, 0], [8, 14]], [[1.6, 9], [6.4, 9.3]], [[4, -4.5], [2.8, -3], [4, -1.6], [5.2, -3], [4, -4.5]]] },
   "?": { w: 7, s: [[[0.5, 3], [2, 0.5], [5, 0], [7, 2], [7, 4.5], [4, 7], [4, 10]], [[4, 13.2], [4.2, 14]]] },
+  Q: { w: 8, s: [[[4, 0], [1, 1.5], [0, 7], [1, 12.5], [4, 14], [7, 12.5], [8, 7], [7, 1.5], [4, 0]], [[5, 10.5], [8.5, 15]]] },
+  X: { w: 8, s: [[[0, 0], [8, 14]], [[8, 0], [0, 14]]] },
+  Z: { w: 8, s: [[[0, 0], [8, 0], [0, 14], [8, 14]]] },
+  Æ: { w: 10, s: [[[0, 14], [4, 0], [10, 0]], [[1.6, 9], [6, 9]], [[5, 0], [5, 14], [10, 14]], [[5, 7], [9, 7]]] },
+  Ø: { w: 8, s: [[[4, 0], [1, 1.5], [0, 7], [1, 12.5], [4, 14], [7, 12.5], [8, 7], [7, 1.5], [4, 0]], [[8, 0], [0, 14]]] },
+  Ü: { w: 8, s: [[[0, 0], [0, 11], [2, 14], [6, 14], [8, 11], [8, 0]], [[2.3, -3], [2.5, -2.2]], [[5.6, -3], [5.8, -2.2]]] },
+  É: { w: 7, s: [[[7, 0], [0, 0], [0, 14], [7.2, 14]], [[0, 7], [5.2, 7.2]], [[3, -1.5], [5, -4]]] },
+  "0": { w: 7, s: [[[3.5, 0], [0.8, 1.5], [0, 7], [0.8, 12.5], [3.5, 14], [6.2, 12.5], [7, 7], [6.2, 1.5], [3.5, 0]]] },
+  "1": { w: 4, s: [[[0, 3], [3, 0], [3, 14]]] },
+  "2": { w: 7, s: [[[0, 3], [2, 0], [5, 0], [7, 2.5], [6, 6], [0, 14], [7, 14]]] },
+  "3": { w: 7, s: [[[0, 1.5], [3, 0], [6, 1], [7, 3.5], [5, 6.5], [2.5, 7]], [[5, 7.3], [7, 10], [6, 13], [3, 14], [0, 12.5]]] },
+  "4": { w: 7, s: [[[5.5, 14], [5.5, 0], [0, 9.5], [7.5, 9.5]]] },
+  "5": { w: 7, s: [[[7, 0], [1, 0], [0, 6], [4, 5.5], [7, 7.5], [7, 11.5], [4, 14], [0, 12.5]]] },
+  "6": { w: 7, s: [[[6.5, 1], [3.5, 0], [1, 2], [0, 8], [1, 13], [3.5, 14], [6.5, 12.5], [7, 9.5], [5, 7], [2, 7], [0, 9]]] },
+  "7": { w: 7, s: [[[0, 0], [7, 0], [2.5, 14]]] },
+  "8": { w: 7, s: [[[3.5, 7], [0.8, 5], [1, 1.5], [3.5, 0], [6, 1.5], [6.2, 5], [3.5, 7], [0.2, 9.5], [1, 13], [3.5, 14], [6, 13], [6.8, 9.5], [3.5, 7]]] },
+  "9": { w: 7, s: [[[7, 5], [5, 7], [2, 7], [0, 5], [0.5, 1.5], [3.5, 0], [6.5, 1.5], [7, 5], [6, 11], [3.5, 14], [0.5, 13]]] },
+  "-": { w: 5, s: [[[0, 8], [5, 7.6]]] },
+  ",": { w: 1.5, s: [[[1, 12.5], [1.2, 14], [0, 16]]] },
+  ".": { w: 1, s: [[[0.5, 13.4], [0.6, 14]]] },
+  "!": { w: 1.5, s: [[[0.7, 0], [0.7, 10]], [[0.7, 13.3], [0.8, 14]]] },
+  "'": { w: 1, s: [[[0.6, 0], [0.4, 3.5]]] },
+  "/": { w: 6, s: [[[6, 0], [0, 14]]] },
+  "&": { w: 8, s: [[[8, 14], [1.5, 5], [1.5, 1.5], [3.5, 0], [5.5, 1.5], [5, 4], [0, 9], [0.5, 12.5], [3, 14], [6, 12.5], [8, 9]]] },
+  ":": { w: 1, s: [[[0.5, 4], [0.6, 4.6]], [[0.5, 13.4], [0.6, 14]]] },
 };
 
 function seeded(seed: number) {
@@ -417,13 +438,13 @@ function seeded(seed: number) {
 }
 
 /** Text as hurried felt-pen capitals: every letter a little off, the line traced twice in places. */
-function scrawlPaths(text: string, seed: number): { d: string; width: number } {
+export function scrawlPaths(text: string, seed: number): { d: string; width: number } {
   const rand = seeded(seed);
   let x = 0;
   const parts: string[] = [];
   for (const char of text.trim().replace(/\s+/g, " ").toUpperCase()) {
     if (char === " ") {
-      x += 5;
+      x += 8;
       continue;
     }
     const glyph = SCRAWL[char];
@@ -465,5 +486,73 @@ export function KeyLabel({ text, crossed, seed = 1 }: { text: string; crossed?: 
         <path d={main.d} />
       </svg>
     </span>
+  );
+}
+
+/** Any short text as felt-pen capitals, scaled into its box and aligned left. */
+export function Scrawl({ text, seed = 1, className = "" }: { text: string; seed?: number; className?: string }) {
+  const { d, width } = scrawlPaths(text, seed);
+  return (
+    <svg className={`scrawl ${className}`} viewBox={`-2 -6 ${width + 4} 24`} preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+      <path className="retrace" d={d} />
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** A stable small number from a string, so the same text is always written the same way. */
+export function seedOf(text: string): number {
+  let hash = 7;
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash % 1000;
+}
+
+/** One incandescent bulb, drawn with depth: glass globe, glowing filament, brass screw base. */
+function Bulb({ index }: { index: number }) {
+  const id = `bulb-${index}`;
+  return (
+    <svg className="bulb" viewBox="0 0 30 46" aria-hidden="true" style={{ "--i": index } as CSSProperties}>
+      <defs>
+        <radialGradient id={`${id}-glow`} cx="50%" cy="42%" r="60%">
+          <stop offset="0" stopColor="#fff6d8" />
+          <stop offset="0.35" stopColor="#ffc965" />
+          <stop offset="0.75" stopColor="#ff8a1f" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#c2410c" stopOpacity="0.5" />
+        </radialGradient>
+        <radialGradient id={`${id}-dark`} cx="38%" cy="32%" r="70%">
+          <stop offset="0" stopColor="#4a4438" />
+          <stop offset="0.6" stopColor="#1d1b18" />
+          <stop offset="1" stopColor="#0c0b0a" />
+        </radialGradient>
+        <linearGradient id={`${id}-brass`} x1="0" x2="1">
+          <stop offset="0" stopColor="#5c4520" />
+          <stop offset="0.35" stopColor="#e6c47a" />
+          <stop offset="0.6" stopColor="#a07a35" />
+          <stop offset="1" stopColor="#3d2c12" />
+        </linearGradient>
+      </defs>
+      <ellipse className="bulb-pool" cx="15" cy="44" rx="11" ry="2" />
+      <path className="bulb-glass bulb-glass-off" d="M15 2 C6.5 2 2 8.5 2 15 C2 21 6 24.5 8.5 28 L9.5 31 L20.5 31 L21.5 28 C24 24.5 28 21 28 15 C28 8.5 23.5 2 15 2 Z" style={{ fill: `url(#${id}-dark)` }} />
+      <path className="bulb-glass bulb-glass-on" d="M15 2 C6.5 2 2 8.5 2 15 C2 21 6 24.5 8.5 28 L9.5 31 L20.5 31 L21.5 28 C24 24.5 28 21 28 15 C28 8.5 23.5 2 15 2 Z" style={{ fill: `url(#${id}-glow)` }} />
+      <path className="bulb-stem" d="M12 30 L13 21 M18 30 L17 21" />
+      <path className="bulb-filament" d="M13 21 L13.8 16 L14.6 20 L15.4 16 L16.2 20 L17 16 L17 21" />
+      <path className="bulb-shine" d="M7 9 C8.5 6 11 4.6 13 4.4" />
+      <rect x="9" y="31" width="12" height="9" rx="1.5" style={{ fill: `url(#${id}-brass)` }} />
+      <path className="bulb-thread" d="M9 33.4 L21 32.6 M9 35.8 L21 35 M9 38.2 L21 37.4" />
+      <path className="bulb-tip" d="M12 40 L18 40 L16.5 43 L13.5 43 Z" />
+    </svg>
+  );
+}
+
+/** A word as a hand-bent neon tube, in the given colour. */
+export function NeonWord({ text, seed = 1 }: { text: string; seed?: number }) {
+  const { d, width } = scrawlPaths(text, seed);
+  return (
+    <svg className="neon-word" viewBox={`-3 -7 ${width + 6} 26`} preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+      <path className="nw-back" d={d} />
+      <path className="nw-glow" d={d} />
+      <path className="nw-tube" d={d} />
+      <path className="nw-core" d={d} />
+    </svg>
   );
 }

@@ -82,7 +82,7 @@ const SYSTEM = `Du hittar på teman till Låtkedjan, ett musikspel för två vux
 Ett bra tema:
 - är roligt, lite oväntat och ger samtal i bilen, men är rättvist och går att döma tydligt;
 - har hundratals kända låtar som passar, svenska och internationella, gamla och nya;
-- heter 1 till 4 ord på svenska, med stor bokstav först och utan citattecken;
+- heter 1 till 4 ord på svenska, med stor bokstav först, utan citattecken och aldrig som en fråga;
 - har en definition på en mening som säger vad som räknas och vad som inte räknas (för domaren);
 - har en kort skärmtext på högst 7 ord som säger vad som räknas, utan undantag, till exempel "Namn på trädslag, som ek och björk".
 
@@ -139,7 +139,14 @@ export async function randomTheme(
       }),
     });
     const chosen = chooseCandidate(result.candidates ?? [], avoid);
-    if (chosen) return { ...chosen, theme: chosen.theme.trim(), definition: chosen.definition.trim(), short: chosen.short.trim() };
+    if (chosen) {
+      return {
+        ...chosen,
+        theme: chosen.theme.trim().replace(/[?!.]+$/u, ""),
+        definition: chosen.definition.trim(),
+        short: chosen.short.trim().replace(/[.]+$/u, ""),
+      };
+    }
     // Every candidate had been played: ask again with them added to the list.
     avoid.unshift(...(result.candidates ?? []).map((candidate) => ({ theme: candidate.theme, kind: candidate.kind })));
   }
