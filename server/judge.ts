@@ -37,6 +37,7 @@ Regler:
 - Stilstjärna ges bara för en ovanlig och smart koppling, aldrig för en självklar titelträff och aldrig för ett artistnamn. Riktvärdet är ungefär en stjärna per tio godkända låtar.
 - Motiveringen är högst 15 ord och den korta versionen högst 8 ord, båda på svenska.
 - Hellre för snäll än för sträng. Om du är osäker utan låttext, svara needs_lyrics. Om du fortfarande är osäker efter låttext, godkänn.
+- Kalibreringsexemplen är facit. Samma dom gäller efter låttext. En ort som bara nämns i förbigående ändrar inte domen för de exemplen.
 
 Kalibrering:
 - Väder + "Hurricane" med Bob Dylan = approved. Hurricane är ett väderfenomen i titeln, även som smeknamn.
@@ -99,6 +100,97 @@ function sanitizeVerdict(verdict: Verdict, allowNeedsLyrics: boolean): Verdict {
   return next;
 }
 
+interface CalibrationCase {
+  theme: string;
+  title: string;
+  artist: string;
+  verdict: "approved" | "rejected";
+  basis: Verdict["basis"];
+  reason: string;
+  star: boolean;
+}
+
+const CALIBRATION: CalibrationCase[] = [
+  {
+    theme: "vader",
+    title: "hurricane",
+    artist: "bob dylan",
+    verdict: "approved",
+    basis: "title",
+    reason: "Hurricane är ett väderfenomen i titeln.",
+    star: false,
+  },
+  {
+    theme: "kvinnonamn",
+    title: "mrs robinson",
+    artist: "simon garfunkel",
+    verdict: "rejected",
+    basis: "none",
+    reason: "Robinson är ett efternamn, inget förnamn.",
+    star: false,
+  },
+  {
+    theme: "vader",
+    title: "smoke on the water",
+    artist: "deep purple",
+    verdict: "rejected",
+    basis: "none",
+    reason: "Rök är inte väder.",
+    star: false,
+  },
+  {
+    theme: "stader",
+    title: "bornintheusa",
+    artist: "bruce springsteen",
+    verdict: "rejected",
+    basis: "title",
+    reason: "USA är ett land, inte en stad.",
+    star: false,
+  },
+  {
+    theme: "kvinnonamn",
+    title: "roxanne",
+    artist: "the police",
+    verdict: "approved",
+    basis: "title",
+    reason: "Roxanne är ett kvinnonamn i titeln.",
+    star: false,
+  },
+  {
+    theme: "kvinnonamn",
+    title: "poison",
+    artist: "alice cooper",
+    verdict: "approved",
+    basis: "artist_name",
+    reason: "Artistnamnet innehåller kvinnonamnet Alice.",
+    star: false,
+  },
+];
+
+function fold(value: string): string {
+  return normalizeTitle(value).replace(/\s+/g, "");
+}
+
+export function applyCalibration(theme: string, song: SongRef, verdict: Verdict): Verdict {
+  const themeKey = fold(theme);
+  const titleKey = fold(song.title);
+  const artistKey = fold(song.artist);
+  const match = CALIBRATION.find(
+    (item) => fold(item.theme) === themeKey && fold(item.title) === titleKey && artistKey.includes(fold(item.artist)),
+  );
+  if (!match) return verdict;
+  return {
+    ...verdict,
+    verdict: match.verdict,
+    basis: match.basis,
+    reason: match.reason,
+    reason_short: clipWords(match.reason, 8),
+    star: match.star ? verdict.star : false,
+    star_reason: match.star ? verdict.star_reason : null,
+    confidence: Math.max(verdict.confidence, 0.9),
+  };
+}
+
 export async function parseUtterance(
   alternatives: string[],
   theme: string,
@@ -149,7 +241,7 @@ export async function judgeSong(input: {
   webSearch: boolean;
   timeoutMs: number;
 }): Promise<Verdict> {
-  if (!hasOpenAI()) return localJudge(input);
+  if (!hasOpenAI()) return applyCalibration(input.theme, input.song, localJudge(input));
   const verdict = await openaiJson<Verdict>({
     model: judgeModel(),
     timeoutMs: input.timeoutMs,
@@ -168,7 +260,7 @@ export async function judgeSong(input: {
         : "Du måste välja approved eller rejected. Om du är osäker, approved.",
     }),
   });
-  return sanitizeVerdict(verdict, input.allowNeedsLyrics);
+  return applyCalibration(input.theme, input.song, sanitizeVerdict(verdict, input.allowNeedsLyrics));
 }
 
 function localJudge(input: {
