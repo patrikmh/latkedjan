@@ -418,4 +418,49 @@ describe("rules engine", () => {
     expect(restored.verdictVisible).toBe(false);
     expect(restored.lastVerdict?.title).toBe("Roxanne");
   });
+
+  it("lets the players overrule a rejection: the life comes back and the song joins the chain", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      { type: "VERDICT", song: roxanne, approved: false, star: false, reason: "Inget tema", now: 2_500 },
+    ]);
+    expect(state.lives).toBe(4);
+    expect(state.currentPlayer).toBe(1);
+    expect(state.overrulable?.player).toBe(0);
+    state = reduce(state, { type: "OVERRULE", now: 3_000 }, config).state;
+    expect(state.lives).toBe(5);
+    expect(state.currentPlayer).toBe(0);
+    expect(state.chainLength).toBe(1);
+    expect(state.tripSongs).toHaveLength(1);
+    expect(state.tripStats[0].rejected).toBe(0);
+    expect(state.tripStats[0].approved).toBe(1);
+    expect(state.phase).toBe("waiting_playing");
+    expect(state.overrulable).toBeNull();
+  });
+
+  it("closes the overrule window once the next player answers", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      { type: "VERDICT", song: roxanne, approved: false, star: false, reason: "Inget tema", now: 2_500 },
+      { type: "ANSWER", now: 3_000 },
+    ]);
+    expect(state.overrulable).toBeNull();
+    const after = reduce(state, { type: "OVERRULE", now: 3_100 }, config).state;
+    expect(after.lives).toBe(4);
+    expect(after.chainLength).toBe(0);
+  });
+
+  it("keeps every approved song of the trip across chains", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      { type: "VERDICT", song: roxanne, approved: true, star: false, reason: "Ok", now: 2_500 },
+    ]);
+    expect(state.tripSongs.map((song) => song.title)).toEqual(["Roxanne"]);
+  });
 });

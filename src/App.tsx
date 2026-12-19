@@ -4,6 +4,7 @@ import { initialState, reduce } from "../shared/engine.ts";
 import type { Effect, GameConfig, GameEvent, GameState, SongRef } from "../shared/types.ts";
 import { api } from "./api.ts";
 import { cancelSpeech, playSound, setVolumes, speak, unlockAudio } from "./audio.ts";
+import { ConfirmButton } from "./ConfirmButton.tsx";
 import { SpeechInput, speechAvailable, speechEngine } from "./speech.ts";
 import { loadVoiceConfig } from "./voice.ts";
 import { splitTitleArtist } from "../shared/normalize.ts";
@@ -184,6 +185,53 @@ function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
   return <>{shown}</>;
 }
 
+/** Shown while the first request wakes the server, instead of flashing the PIN screen. */
+function BootScreen() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSlow(true), 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <main className="app menu boot">
+      <div className="boot-deck" aria-hidden="true">
+        <div className="vinyl"><div className="label" /></div>
+      </div>
+      <p className="lead boot-text" role="status">
+        {slow ? "Jukeboxen värms upp. Första starten kan ta en halv minut." : "Startar jukeboxen…"}
+      </p>
+    </main>
+  );
+}
+
+/** Keeps the car's screen awake while a trip is running, where the browser allows it. */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const request = () => {
+      void (navigator as Navigator & { wakeLock: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } })
+        .wakeLock.request("screen")
+        .then((sentinel) => {
+          if (cancelled) void sentinel.release();
+          else lock = sentinel;
+        })
+        .catch(() => undefined);
+    };
+    request();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") request();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [active]);
+}
+
 /** Eighth notes that fly out when a song is approved. */
 function NoteBurst({ star }: { star: boolean }) {
   const notes = ["♪", "♫", "♪", "♬", "♩", "♫", "♪", "♬"];
@@ -299,7 +347,8 @@ function ThemeSign({ name, reveal }: { name: string; reveal: boolean }) {
 }
 
 function Game() {
-  const [authed, setAuthed] = useState(false);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [names, setNames] = useState<[string, string]>(loadNames);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
@@ -316,6 +365,14 @@ function Game() {
   const judgeTimer = useRef<number | null>(null);
 
   stateRef.current = state;
+
+  useWakeLock(state.phase !== "start" && state.phase !== "summary");
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [notice]);
 
   useEffect(() => {
     setVolumes({ effects: settings.effectsVolume, voice: settings.voiceVolume, effectsEnabled: settings.effectsEnabled });
@@ -407,7 +464,14 @@ function Game() {
     speechRef.current.start(mode, {
       onInterim: setInterim,
       onSpeechStart: () => dispatch({ type: "SPEECH_STARTED", now: Date.now() }),
-      onError: () => {
+      onError: (code) => {
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setNotice("Mikrofonen är blockerad. Tillåt den i webbläsaren eller skriv låten.");
+        } else if (code === "network") {
+          setNotice("Rösttjänsten svarade inte. Försök igen eller skriv låten.");
+        } else if (mode === "answer" && code === "no-speech") {
+          setNotice("Jag hörde inget. Tryck Svara och säg låten igen.");
+        }
         if (mode === "answer") dispatch({ type: "SPEECH_FAILED", now: Date.now() });
       },
       onEnd: () => undefined,
@@ -636,6 +700,7 @@ function Game() {
 
   const screen = useMemo(() => state.phase, [state.phase]);
 
+  if (authed === null) return <BootScreen />;
   if (!authed) return <PinScreen onReady={() => setAuthed(true)} />;
 
   if (showSettings) {
@@ -657,6 +722,9 @@ function Game() {
           <p className="muted">
             Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
           </p>
+          <button className="big" onClick={() => { unlockAudio(); void speak("Hej! Så här låter domaren i Låtkedjan."); }}>
+            Testa rösten
+          </button>
           <button className="big primary" onClick={() => setShowSettings(false)}>Klar</button>
         </section>
       </main>
@@ -669,6 +737,15 @@ function Game() {
         <section className="panel stack narrow enter">
           <h1 className="logo ignite">LÅTKEDJAN</h1>
           <p className="lead">Två spelare, ett tema, fem liv. Föraren spelar med rösten.</p>
+          <details className="howto">
+            <summary>Så spelar ni</summary>
+            <ol>
+              <li>Slumpa ett tema eller hitta på ett eget.</li>
+              <li>Tryck Svara och säg en låt som passar temat innan tiden tar slut.</li>
+              <li>Be bilen spela låten och säg ”spelar” när den har börjat.</li>
+              <li>Fel låt, upprepning eller slut på tid kostar ett liv. En stilstjärna ger ett tillbaka.</li>
+            </ol>
+          </details>
           <div className="players">
             <label className="player-slot" style={{ ["--slot" as string]: "var(--player-a)" }}>
               <span>Spelare 1</span>
@@ -712,11 +789,17 @@ function Game() {
           <button className={`big primary ${busy ? "shuffling" : ""}`} disabled={busy} onClick={() => void chooseRandomTheme()}>
             <span className="dice" aria-hidden="true">⚄</span> {busy ? "Slumpar tema…" : "Slumpa tema"}
           </button>
-          <div className="theme-custom">
+          <form
+            className="theme-custom"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (themeDraft.trim()) void submitCustomTheme(themeDraft.trim());
+            }}
+          >
             <input value={themeDraft} onChange={(event) => setThemeDraft(event.target.value)} placeholder="Skriv ett eget tema" aria-label="Eget tema" />
-            <button className="big" onClick={() => themeDraft && void submitCustomTheme(themeDraft)}>Använd</button>
-            <button className="big" onClick={() => startListening("theme")}>Säg temat</button>
-          </div>
+            <button className="big" type="submit" disabled={!themeDraft.trim()}>Använd</button>
+            <button className="big" type="button" onClick={() => startListening("theme")}>Säg temat</button>
+          </form>
           {themeWarning ? (
             <div className="stack">
               <p className="caption">Det temat kan vara för smalt. Köra ändå?</p>
@@ -730,7 +813,9 @@ function Game() {
             </div>
           ) : null}
           {screen === "chain_broken" ? <button className="big primary" onClick={() => dispatch({ type: "NEW_CHAIN", now: Date.now() })}>Ny kedja</button> : null}
-          <button className="big" onClick={() => void finishTrip()}>Vi är framme</button>
+          <ConfirmButton className="big" confirmLabel="Tryck igen för att avsluta" onConfirm={() => void finishTrip()}>
+            Vi är framme
+          </ConfirmButton>
         </section>
       </main>
     );
@@ -762,6 +847,18 @@ function Game() {
               );
             })}
           </div>
+          {state.tripSongs?.length ? (
+            <section className="trip-list" aria-label="Resans låtar">
+              <h2>Resans låtar</h2>
+              <ol>
+                {state.tripSongs.map((song, index) => (
+                  <li key={`${index}-${song.title}`} style={{ ["--i" as string]: String(index) }}>
+                    <b>{song.title}</b> <span>{song.artist}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
           <button className="big primary" onClick={() => setState(initialState(state.record))}>Ny resa</button>
         </section>
       </main>
@@ -843,6 +940,16 @@ function Game() {
             <p className="caption">{state.caption}</p>
           ) : null}
           <p className="live">{interim}</p>
+          {notice ? (
+            <p className="notice" role="status" key={notice}>
+              {notice}
+            </p>
+          ) : null}
+          {state.phase === "turn" && state.overrulable ? (
+            <button className="overrule" onClick={() => dispatch({ type: "OVERRULE", now: Date.now() })}>
+              Domaren hade fel – godkänn {state.overrulable.song.title}
+            </button>
+          ) : null}
           {!speechAvailable() || state.phase === "listening" || state.phase === "turn" ? (
             <form
               className="answer-form"
@@ -866,7 +973,14 @@ function Game() {
           ) : null}
         </div>
         <aside className="rail">
-          <button className={`primary ${state.phase === "listening" ? "listening" : ""}`} onClick={() => dispatch({ type: "ANSWER", now: Date.now() })}>
+          <button
+            className={`primary ${state.phase === "listening" ? "listening" : ""}`}
+            disabled={state.phase !== "turn" && state.phase !== "listening"}
+            onClick={() => {
+              setNotice(null);
+              dispatch({ type: "ANSWER", now: Date.now() });
+            }}
+          >
             {state.phase === "listening" ? (
               <span className="eq" aria-label="Lyssnar">
                 <i /><i /><i /><i /><i />
@@ -875,13 +989,19 @@ function Game() {
               "Svara"
             )}
           </button>
-          <button className={state.phase === "waiting_playing" ? "nudge" : ""} onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}>
+          <button
+            className={state.phase === "waiting_playing" ? "nudge" : ""}
+            disabled={state.phase !== "waiting_playing"}
+            onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
+          >
             Spelar
           </button>
           <button className={paused ? "resume" : ""} onClick={() => dispatch({ type: paused ? "RESUME" : "PAUSE", now: Date.now() })}>
             {paused ? "Fortsätt" : "Paus"}
           </button>
-          <button onClick={() => void finishTrip()}>Vi är framme</button>
+          <ConfirmButton confirmLabel="Säker? Tryck igen" onConfirm={() => void finishTrip()}>
+            Vi är framme
+          </ConfirmButton>
         </aside>
       </section>
       {paused ? (

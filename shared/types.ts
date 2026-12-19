@@ -107,6 +107,10 @@ export interface GameState {
   revealStartedAt: number | null;
   playingWaitStartedAt: number | null;
   playingReminded: boolean;
+  /** Every approved song this trip, across chains, for the summary. */
+  tripSongs: SongRef[];
+  /** The last rejected song while the players may still overrule the judge. */
+  overrulable: { song: SongRef; player: PlayerId } | null;
 }
 
 export type GameEvent =
@@ -133,6 +137,7 @@ export type GameEvent =
     }
   | { type: "JUDGE_TIMEOUT"; song: SongRef; now: number }
   | { type: "PLAYING"; now: number }
+  | { type: "OVERRULE"; now: number }
   | { type: "PAUSE"; now: number }
   | { type: "RESUME"; now: number }
   | { type: "ARRIVED"; now: number }

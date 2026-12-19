@@ -972,3 +972,113 @@ input, select {
   .footer { min-height: 48px; padding: 4px 8px; }
   .chain-disc { width: 28px; height: 28px; }
 }
+
+/* ===== Round 2: clearer states and safer controls ===== */
+
+html:not(.fonts-ready) .logo,
+html:not(.fonts-ready) .brand,
+html:not(.fonts-ready) .pause-sign span { visibility: hidden; }
+
+/* Boot */
+.boot { align-content: center; justify-items: center; gap: 28px; grid-template-rows: auto auto; }
+.boot-deck { width: 180px; height: 180px; }
+.boot-deck .vinyl { animation-duration: 1.2s; }
+.boot-deck .label { inset: 32%; animation-duration: 1.2s; }
+.boot-text { text-align: center; color: var(--muted); animation: panelIn 0.5s 0.3s both; }
+
+/* How to play */
+.howto { border-radius: 12px; background: #0a0f28; box-shadow: inset 0 0 0 1px #ffc85744; }
+.howto summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  font-size: 26px;
+  color: var(--gold);
+}
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary::before { content: "♪ "; }
+.howto[open] summary { box-shadow: inset 0 -1px 0 #ffc85733; }
+.howto ol { margin: 0; padding: 12px 22px 16px 54px; display: grid; gap: 8px; font-size: 24px; line-height: 1.25; }
+.howto[open] ol { animation: panelIn 0.35s both; }
+
+/* Disabled rail buttons stay readable but step back */
+.rail button:disabled { opacity: 0.38; filter: saturate(0.3); box-shadow: inset 0 0 0 2px #3a4688; }
+.rail button.primary:disabled { box-shadow: inset 0 0 0 2px #6a3a5a; }
+
+/* Two-tap confirm */
+.confirm-button.armed {
+  color: #1a1208;
+  background: linear-gradient(180deg, #ffd97a, #e0a832);
+  box-shadow: inset 0 0 0 2px #fff3c4, 0 0 26px #ffc857aa, 0 6px 0 #6a4a10;
+  animation: armed 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  position: relative;
+  overflow: hidden;
+}
+.confirm-button.armed::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  width: 100%;
+  background: #1a1208aa;
+  transform-origin: left;
+  animation: drain 3.5s linear forwards;
+}
+
+/* Overrule */
+.overrule {
+  align-self: flex-start;
+  min-height: 64px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #1a0d18;
+  color: var(--text);
+  font-size: 24px;
+  box-shadow: inset 0 0 0 2px var(--player-a), 0 0 16px #ff3ea544;
+  animation: panelIn 0.4s 0.6s both;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.overrule:active { transform: translateY(2px); }
+
+/* Notice */
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 24px;
+  line-height: 1.2;
+  color: #fff3c4;
+  background: #3a2a08cc;
+  box-shadow: inset 0 0 0 1px #ffc85788;
+  animation: panelIn 0.3s both;
+}
+
+/* Summary: the trip as a playlist */
+.trip-list h2 { margin: 6px 0 8px; font-size: 28px; color: var(--gold); font-weight: 600; }
+.trip-list ol {
+  margin: 0;
+  padding: 0 0 0 44px;
+  max-height: 34vh;
+  overflow: auto;
+  display: grid;
+  gap: 4px;
+  font-size: 24px;
+}
+.trip-list li { animation: rollIn 0.45s calc(0.6s + var(--i, 0) * 0.07s) both; }
+.trip-list li::marker { color: var(--gold); }
+.trip-list span { color: var(--muted); }
+
+@keyframes armed { from { transform: scale(0.94); } }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-deck .vinyl, .boot-deck .label, .boot-text, .howto[open] ol, .confirm-button.armed,
+  .confirm-button.armed::after, .overrule, .notice, .trip-list li {
+    animation: none !important;
+  }
+}
