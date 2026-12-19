@@ -36,6 +36,7 @@ async function fail(response: Response, code: string): Promise<never> {
     const body = (await response.json()) as { error?: string | { message?: string; reason?: string } };
     if (typeof body.error === "string") detail = body.error;
     else if (body.error?.reason) detail = body.error.reason;
+    else if (body.error?.message) detail = `${code}: ${body.error.message}`;
   } catch {
     // Empty or non-JSON body: keep the code.
   }
