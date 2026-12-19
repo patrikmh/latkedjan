@@ -5,6 +5,11 @@
 // three.js ships with the app. If WebGL fails, the caller keeps its 2D deck.
 import * as THREE from "three";
 import type { Phase, SongRef } from "../shared/types.ts";
+import { solveTwoBone, type Vec } from "./ik.ts";
+
+/** One knob for the whole record-changer choreography: lower is faster. */
+const TEMPO = 0.5;
+const T = (seconds: number) => seconds * TEMPO;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Three = any;
@@ -485,30 +490,91 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
   const restAngle = tipDistance(playAngle + 0.65) > tipDistance(playAngle - 0.65) ? playAngle + 0.65 : playAngle - 0.65;
   tonearm.rotation.y = restAngle;
 
-  /* the chrome transfer arm from the hub */
-  const armPivot = new THREE.Vector3(HUB.x, HUB.y, HUB.z - 0.1);
-  const transferArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 20), chrome);
-  transferArm.geometry.translate(0, 0.5, 0);
-  transferArm.castShadow = true;
-  transferArm.visible = false;
-  scene.add(transferArm);
-  const gripper = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 10, 24, Math.PI * 1.4), chrome);
-  gripper.visible = false;
-  scene.add(gripper);
+  /* the articulated arm from the hub: shoulder, upper arm, elbow, forearm and a two-claw gripper */
+  const SHOULDER: Vec = [HUB.x, HUB.y, HUB.z - 0.12];
+  const UPPER = 1.35;
+  const FORE = 1.35;
+  const ELBOW_HINT: Vec = [0, 1, 0.45];
+  const ARM_REST = new THREE.Vector3(0.95, 2.15, -0.35);
   const upVector = new THREE.Vector3(0, 1, 0);
-  function pointArmAt(target: Three) {
-    const dir = new THREE.Vector3().subVectors(target, armPivot);
+  const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 16), chrome);
+  shoulderJoint.position.set(...SHOULDER);
+  shoulderJoint.castShadow = true;
+  scene.add(shoulderJoint);
+  const boneGeometry = new THREE.CylinderGeometry(0.04, 0.05, 1, 24);
+  boneGeometry.translate(0, 0.5, 0);
+  const upperArm = new THREE.Mesh(boneGeometry, chrome);
+  const foreArm = new THREE.Mesh(boneGeometry, chrome);
+  upperArm.castShadow = foreArm.castShadow = true;
+  scene.add(upperArm, foreArm);
+  const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 12), satin);
+  elbowJoint.castShadow = true;
+  scene.add(elbowJoint);
+  const wrist = new THREE.Group();
+  scene.add(wrist);
+  const wristBlock = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.1), dark);
+  wristBlock.castShadow = true;
+  wrist.add(wristBlock);
+  const claws = [-1, 1].map((side) => {
+    const hinge = new THREE.Group();
+    hinge.position.set(side * 0.05, 0.04, 0);
+    const finger = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.06), chrome);
+    finger.position.y = 0.08;
+    finger.castShadow = true;
+    hinge.add(finger);
+    wrist.add(hinge);
+    return { hinge, side };
+  });
+  let clawOpen = 1;
+  function setClaws(open: number) {
+    clawOpen = open;
+    for (const claw of claws) claw.hinge.rotation.z = -claw.side * (0.08 + 0.45 * open);
+  }
+  setClaws(1);
+  const armTarget = ARM_REST.clone();
+  function placeBone(mesh: Three, from: Vec, to: Vec) {
+    const dir = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const length = dir.length();
-    transferArm.position.copy(armPivot);
-    transferArm.quaternion.setFromUnitVectors(upVector, dir.normalize());
-    transferArm.scale.set(1, length, 1);
-    gripper.position.copy(target);
-    gripper.quaternion.copy(transferArm.quaternion);
+    mesh.position.set(...from);
+    mesh.quaternion.setFromUnitVectors(upVector, dir.normalize());
+    mesh.scale.set(1, length, 1);
   }
-  function showArm(visible: boolean) {
-    transferArm.visible = visible;
-    gripper.visible = visible;
+  /** Bends the arm so the gripper sits at the target. */
+  function poseArm(target: Three) {
+    armTarget.copy(target);
+    const { elbow, wrist: end } = solveTwoBone(SHOULDER, [target.x, target.y, target.z], UPPER, FORE, ELBOW_HINT);
+    placeBone(upperArm, SHOULDER, elbow);
+    placeBone(foreArm, elbow, end);
+    elbowJoint.position.set(...elbow);
+    wrist.position.set(...end);
+    wrist.quaternion.copy(foreArm.quaternion);
   }
+  poseArm(ARM_REST);
+  function moveArm(to: Three, seconds: number, curve: (t: number) => number = ease.inOut) {
+    const from = armTarget.clone();
+    const target = to.clone();
+    return tween(seconds, (t) => poseArm(from.clone().lerp(target, t)), curve);
+  }
+  function closeClaws(seconds: number, open = 0) {
+    const from = clawOpen;
+    return tween(seconds, (t) => setClaws(lerp(from, open, t)), ease.out);
+  }
+  /** The point on a record's rim where the claws take it. */
+  function gripPoint(record: Three) {
+    record.updateMatrixWorld(true);
+    return record.localToWorld(new THREE.Vector3(0, RECORD_R + 0.02, 0));
+  }
+
+  /* lamps around the carousel deck: they chase while the mechanism searches */
+  const LAMP_COUNT = 28;
+  const lamps = Array.from({ length: LAMP_COUNT }, (_, i) => {
+    const angle = (i / LAMP_COUNT) * Math.PI * 2;
+    const material = new THREE.MeshStandardMaterial({ color: 0x3a1c0a, emissive: 0xffb347, emissiveIntensity: 0.35, roughness: 0.4 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), material);
+    bulb.position.set(CAROUSEL.x + Math.sin(angle) * 1.8, 0.11, CAROUSEL.z + Math.cos(angle) * 1.8);
+    scene.add(bulb);
+    return { material, angle };
+  });
 
   /* lights */
   scene.add(new THREE.HemisphereLight(0xffe2c8, 0x1a0a08, 0.5));
@@ -553,6 +619,10 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
   let busy = false;
   let queue: Promise<void> = Promise.resolve();
   let carouselDrift = 0;
+  let searching = false;
+  let chasePhase = 0;
+  let selectedFlash = 0;
+  let dolly = 0;
   const tweens: Tween[] = [];
   const cameraBase = new THREE.Vector3();
   const lookTarget = new THREE.Vector3(0, 1.4, -0.2);
@@ -605,11 +675,10 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
     const mid = new THREE.Vector3().lerpVectors(from.position, to.position, 0.5);
     mid.y += arc;
     const curve = new THREE.QuadraticBezierCurve3(from.position.clone(), mid, to.position.clone());
-    showArm(withArm);
     await tween(seconds, (t) => {
       curve.getPoint(t, record.position);
       record.quaternion.copy(from.quaternion).slerp(to.quaternion, t);
-      if (withArm) pointArmAt(record.position);
+      if (withArm) poseArm(gripPoint(record));
     });
   }
 
@@ -637,64 +706,85 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
     });
   }
 
+  /** Spins the carousel at least once round, lamps chasing, and stops with the slot at the glass. */
+  async function searchCarousel(slotIndex: number, seconds: number) {
+    const start = carousel.rotation.y;
+    let target = -slots[slotIndex].angle;
+    while (target < start + Math.PI * 2) target += Math.PI * 2;
+    searching = true;
+    await tween(seconds, (t) => {
+      carousel.rotation.y = lerp(start, target, t);
+    }, ease.mech);
+    searching = false;
+    selectedFlash = 1;
+  }
+
   async function returnPlatterRecord() {
     if (platterSlot === null) return;
     const slot = slots[platterSlot];
     platterSlot = null;
     await swingTonearm(false);
     spinTarget = 0;
-    await turnCarousel(slots.indexOf(slot), 0.1);
+    const turning = turnCarousel(slots.indexOf(slot), T(0.5));
+    await moveArm(gripPoint(slot.record), T(0.35));
+    await closeClaws(T(0.1));
+    await turning;
     const rest = worldPose(slot.group);
     const above = { position: rest.position.clone().add(new THREE.Vector3(0, 0.85, 0)), quaternion: rest.quaternion.clone() };
-    await carry(slot.record, above, 0.1, 0.35);
-    await carry(slot.record, rest, 0.08, 0, true);
-    showArm(false);
+    await carry(slot.record, above, T(0.45), 0.35);
+    await carry(slot.record, rest, T(0.3), 0);
     slot.group.attach(slot.record);
     slot.record.position.set(0, 0, 0);
     slot.record.quaternion.identity();
+    await closeClaws(T(0.1), 1);
   }
 
   async function pickToPlatter(slotIndex: number, star: boolean) {
     const slot = slots[slotIndex];
-    await turnCarousel(slotIndex, 0.12);
+    // The arm moves over the front of the ring while the carousel searches for the record.
+    const hover = moveArm(new THREE.Vector3(0, 2.0, 1.2), T(0.5));
+    await searchCarousel(slotIndex, T(1.1));
+    await hover;
+    void tween(T(0.6), (t) => {
+      dolly = t;
+    });
+    await moveArm(gripPoint(slot.record), T(0.3), ease.out);
+    await closeClaws(T(0.12));
+    // Out of the ring.
     const rest = worldPose(slot.record);
     scene.attach(slot.record);
-    showArm(true);
-    // The arm reaches down, then lifts the record out of the ring.
-    await tween(0.06, (t) => {
-      const reach = new THREE.Vector3().lerpVectors(armPivot, rest.position, t);
-      pointArmAt(reach);
-    }, ease.out);
-    const lifted = rest.position.clone().add(new THREE.Vector3(0, 0.75, 0.1));
-    await tween(0.06, (t) => {
+    const lifted = rest.position.clone().add(new THREE.Vector3(0, 0.62, 0.12));
+    await tween(T(0.4), (t) => {
       slot.record.position.lerpVectors(rest.position, lifted, t);
-      pointArmAt(slot.record.position);
+      poseArm(gripPoint(slot.record));
     }, ease.out);
     // Show the label to the glass.
     const showPos = new THREE.Vector3(SHOWCASE.x, SHOWCASE.y, SHOWCASE.z);
     const facing = quaternionFacing(showPos, camera.position);
-    void tween(0.16, (t) => {
+    void tween(T(0.4), (t) => {
       showcaseLight.intensity = lerp(0, star ? 90 : 60, t);
     });
-    await carry(slot.record, { position: showPos, quaternion: facing }, 0.1, 0.2);
+    await carry(slot.record, { position: showPos, quaternion: facing }, T(0.5), 0.15);
     const held = slot.record.quaternion.clone();
-    await tween(star ? 0.1 : 0.08, (t) => {
+    await tween(T(star ? 0.9 : 0.7), (t) => {
       const sway = new THREE.Quaternion().setFromAxisAngle(upVector, Math.sin(t * Math.PI) * 0.14);
       slot.record.quaternion.copy(held).premultiply(sway);
-      pointArmAt(slot.record.position);
+      poseArm(gripPoint(slot.record));
     }, (t) => t);
-    void tween(0.16, (t) => {
+    void tween(T(0.6), (t) => {
+      dolly = 1 - t;
       showcaseLight.intensity = lerp(star ? 90 : 60, 0, t);
     });
     // Lay it flat over the spindle and lower it.
     const above = { position: new THREE.Vector3(CAROUSEL.x, PLATTER_Y + 0.55, CAROUSEL.z), quaternion: flatQuaternion.clone() };
-    await carry(slot.record, above, 0.08, 0.2);
+    await carry(slot.record, above, T(0.45), 0.2);
     const onPlatter = { position: new THREE.Vector3(CAROUSEL.x, PLATTER_Y + RECORD_ON_PLATTER_Y, CAROUSEL.z), quaternion: flatQuaternion.clone() };
-    await carry(slot.record, onPlatter, 0.06, 0, true);
-    showArm(false);
+    await carry(slot.record, onPlatter, T(0.25), 0);
     platterGroup.attach(slot.record);
     slot.record.position.set(0, RECORD_ON_PLATTER_Y, 0);
     slot.record.rotation.set(-Math.PI / 2, 0, 0);
+    await closeClaws(T(0.1), 1);
+    void moveArm(ARM_REST, T(0.45));
     platterSlot = slotIndex;
     spinTarget = 0.75;
     await swingTonearm(true);
@@ -705,22 +795,24 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
     const pool = free.length ? free : slots.map((_, i) => i).filter((i) => i !== platterSlot);
     const index = pool[Math.floor(Math.random() * pool.length)] ?? 0;
     const slot = slots[index];
-    await turnCarousel(index, 0.16);
+    const hover = moveArm(new THREE.Vector3(0, 2.0, 1.2), T(0.4));
+    await searchCarousel(index, T(0.8));
+    await hover;
+    await moveArm(gripPoint(slot.record), T(0.3), ease.out);
+    await closeClaws(T(0.1));
     const startY = slot.record.position.y;
-    showArm(true);
-    const restWorld = worldPose(slot.record).position;
-    await tween(0.08, (t) => pointArmAt(new THREE.Vector3().lerpVectors(armPivot, restWorld, t)), ease.out);
-    await tween(0.22, (t) => {
+    await tween(T(0.35), (t) => {
       slot.record.position.y = startY + 0.4 * t;
-      pointArmAt(worldPose(slot.record).position);
+      poseArm(gripPoint(slot.record));
     }, ease.out);
-    await tween(0.5, (t) => {
-      const glow = Math.sin(t * Math.PI);
+    await tween(T(0.6), (t) => {
+      const glow = Math.abs(Math.sin(t * Math.PI * 2));
       alarm.intensity = 10 * glow;
       emblemRed.emissiveIntensity = 1.6 * glow;
     }, (t) => t);
-    showArm(false);
-    await tween(0.28, (t) => {
+    await closeClaws(T(0.08), 1);
+    void moveArm(ARM_REST, T(0.4));
+    await tween(T(0.45), (t) => {
       slot.record.position.y = startY + 0.4 * (1 - t);
     }, ease.bounce);
   }
@@ -780,11 +872,22 @@ export async function createJukebox(canvas: HTMLCanvasElement): Promise<Jukebox>
     lampLight.intensity = 6 + Math.sin(seconds * 0.8) * 0.4;
     accent.intensity += ((accentTarget ? 5 + 2 * Math.sin(seconds * 4) : 0) - accent.intensity) * Math.min(1, dt * 6);
 
+    // Deck lamps: a fast chase while searching, a slow one while the judge thinks, a glow at rest.
+    const chasing = searching || phase === "judging";
+    chasePhase += dt * (searching ? 9 : chasing ? 2.5 : 0);
+    selectedFlash = Math.max(0, selectedFlash - dt * 1.5);
+    for (const lamp of lamps) {
+      const wave = Math.pow(Math.max(0, Math.cos(lamp.angle - chasePhase)), 10);
+      const front = lamp.angle === 0 ? selectedFlash * 3 : 0;
+      lamp.material.emissiveIntensity = (chasing ? 0.15 + 2.4 * wave : 0.35) + front + urgency * pulse * 0.6;
+    }
+
     const drift = reducedMotion() ? 0 : 1;
+    const toTarget = new THREE.Vector3().subVectors(lookTarget, cameraBase);
     camera.position.set(
-      cameraBase.x + Math.sin(seconds * 0.11) * 0.16 * drift,
-      cameraBase.y + Math.sin(seconds * 0.07) * 0.05 * drift,
-      cameraBase.z,
+      cameraBase.x + Math.sin(seconds * 0.11) * 0.16 * drift + toTarget.x * 0.14 * dolly,
+      cameraBase.y + Math.sin(seconds * 0.07) * 0.05 * drift + toTarget.y * 0.14 * dolly - 0.2 * dolly,
+      cameraBase.z + toTarget.z * 0.14 * dolly,
     );
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);

@@ -1006,6 +1006,7 @@ function Game() {
             ) : null}
             </div>
             <div className="keys">
+              <span className="keys-sweep" key={`${state.currentPlayer}-${state.chainLength}`} aria-hidden="true" />
               <button
                 className={`key primary answer-key ${state.phase === "listening" ? "listening" : ""}`}
                 disabled={state.phase !== "turn" && state.phase !== "listening"}
