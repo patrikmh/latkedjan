@@ -96,6 +96,8 @@ export interface GameState {
     approved: boolean;
     star: boolean;
   } | null;
+  verdictVisible: boolean;
+  verdictShownAt: number | null;
   tripStats: [PlayerStats, PlayerStats];
   record: RecordEntry | null;
   newRecord: boolean;

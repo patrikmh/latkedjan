@@ -53,6 +53,8 @@ export function initialState(record: GameState["record"] = null): GameState {
     speechStarted: false,
     graceUntil: null,
     lastVerdict: null,
+    verdictVisible: false,
+    verdictShownAt: null,
     tripStats: [emptyStats(), emptyStats()],
     record,
     newRecord: false,
@@ -183,8 +185,14 @@ function beginTurnAfterApproval(state: GameState, config: GameConfig, now: numbe
   const length = state.playingSong?.lengthMs ?? null;
   armClock(state, clampClockMs(length, config), now, true);
   state.caption = `Din tur, ${nameOf(state)}.`;
+  state.verdictVisible = false;
   effects.push({ type: "speak", text: `Din tur, ${nameOf(state)}.` });
   effects.push({ type: "stopListen" });
+}
+
+function showVerdict(state: GameState, now: number): void {
+  state.verdictVisible = true;
+  state.verdictShownAt = now;
 }
 
 export function isRepeat(state: GameState, song: SongRef): boolean {
@@ -198,6 +206,14 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
 
   if (event.type === "RESTORE") {
     const restored = clone(event.state);
+    if (typeof restored.verdictVisible !== "boolean") {
+      restored.verdictVisible = Boolean(
+        restored.lastVerdict?.approved &&
+          (restored.phase === "waiting_playing" || restored.resumePhase === "waiting_playing"),
+      );
+    }
+    if (restored.verdictShownAt === undefined) restored.verdictShownAt = null;
+    if (restored.lastVerdict && !restored.lastVerdict.approved) restored.verdictVisible = false;
     if (restored.phase !== "start" && restored.phase !== "summary") {
       restored.resumePhase = restored.phase === "paused" ? restored.resumePhase : restored.phase;
       restored.phase = "paused";
@@ -254,6 +270,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     state.resumePhase = state.phase;
     state.phase = "paused";
     state.caption = "Paus";
+    if (state.lastVerdict && !state.lastVerdict.approved) state.verdictVisible = false;
     effects.push({ type: "stopListen" });
     return { state, effects };
   }
@@ -266,6 +283,9 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       state.lastTickAt = event.now;
     }
     state.caption = state.phase === "turn" ? `Din tur, ${nameOf(state)}.` : state.caption;
+    if (state.phase === "turn" && state.lastVerdict && !state.lastVerdict.approved) {
+      state.verdictVisible = false;
+    }
     if (state.phase === "listening") effects.push({ type: "listen", mode: "answer" });
     if (state.phase === "waiting_playing") effects.push({ type: "listen", mode: "playing" });
     if (state.phase === "confirming") effects.push({ type: "listen", mode: "confirm" });
@@ -277,6 +297,16 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
   }
 
   if (event.type === "TICK") {
+    if (
+      state.verdictVisible &&
+      state.lastVerdict &&
+      !state.lastVerdict.approved &&
+      state.verdictShownAt != null &&
+      event.now - state.verdictShownAt >= 1500
+    ) {
+      state.verdictVisible = false;
+    }
+
     if (state.phase === "theme_reveal" && state.revealStartedAt != null) {
       const wait = config.THEME_REVEAL_DELAY_S * 1000;
       if (event.now - state.revealStartedAt >= wait) {
@@ -340,6 +370,8 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     state.starsEarned = 0;
     state.newRecord = false;
     state.lastVerdict = null;
+    state.verdictVisible = false;
+    state.verdictShownAt = null;
     state.phase = "theme_reveal";
     state.revealStartedAt = event.now;
     state.clockRunning = false;
@@ -369,6 +401,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
   }
 
   if (event.type === "ANSWER" && state.phase === "turn") {
+    state.verdictVisible = false;
     state.phase = "listening";
     state.speechStarted = false;
     state.caption = "Lyssnar…";
@@ -454,6 +487,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       approved: false,
       star: false,
     };
+    showVerdict(state, event.now);
     loseLife(state, config, event.now, "repeat", effects);
     return { state, effects };
   }
@@ -482,6 +516,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
         approved: false,
         star: false,
       };
+      showVerdict(state, event.now);
       const nextName = nameOf(state, other(state.currentPlayer));
       loseLife(state, config, event.now, "rejected", effects);
       if (state.lives > 0) {
@@ -515,6 +550,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       approved: true,
       star: awardedStar || star,
     };
+    showVerdict(state, event.now);
     state.phase = "waiting_playing";
     state.clockRunning = false;
     state.playingWaitStartedAt = event.now;

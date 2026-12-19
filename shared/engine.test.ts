@@ -314,4 +314,108 @@ describe("rules engine", () => {
     expect(state.lives).toBe(4);
     expect(state.chainLength).toBe(19);
   });
+
+  it("shows a rejected stamp briefly, then hides it on the next turn", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      {
+        type: "VERDICT",
+        song: roxanne,
+        approved: false,
+        star: false,
+        reason: "Passar inte temat",
+        now: 2_500,
+      },
+    ]);
+    expect(state.phase).toBe("turn");
+    expect(state.lastVerdict?.approved).toBe(false);
+    expect(state.verdictVisible).toBe(true);
+
+    state = reduce(state, { type: "TICK", now: 3_200 }, config).state;
+    expect(state.verdictVisible).toBe(true);
+
+    state = reduce(state, { type: "TICK", now: 4_000 }, config).state;
+    expect(state.verdictVisible).toBe(false);
+    expect(state.lastVerdict?.title).toBe("Roxanne");
+  });
+
+  it("hides a rejected stamp after pause and keeps an approved stamp until Spelar", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      {
+        type: "VERDICT",
+        song: roxanne,
+        approved: false,
+        star: false,
+        reason: "Passar inte temat",
+        now: 2_500,
+      },
+      { type: "PAUSE", now: 2_600 },
+    ]);
+    expect(state.phase).toBe("paused");
+    expect(state.verdictVisible).toBe(false);
+
+    state = reduce(state, { type: "RESUME", now: 2_800 }, config).state;
+    expect(state.phase).toBe("turn");
+    expect(state.verdictVisible).toBe(false);
+
+    state = apply(state, [
+      { type: "ANSWER", now: 3_000 },
+      { type: "JUDGE_BEGIN", now: 3_100 },
+      {
+        type: "VERDICT",
+        song: roxanne,
+        approved: true,
+        star: false,
+        reason: "Staden finns i titeln",
+        now: 3_400,
+      },
+    ]);
+    expect(state.phase).toBe("waiting_playing");
+    expect(state.verdictVisible).toBe(true);
+
+    state = reduce(state, { type: "TICK", now: 6_000 }, config).state;
+    expect(state.verdictVisible).toBe(true);
+
+    state = reduce(state, { type: "PLAYING", now: 6_200 }, config).state;
+    expect(state.phase).toBe("turn");
+    expect(state.verdictVisible).toBe(false);
+    expect(state.lastVerdict?.approved).toBe(true);
+  });
+
+  it("shows a repeat stamp briefly and hides a stale rejected stamp when an old trip is restored", () => {
+    let state = started();
+    state = apply(state, [
+      { type: "ANSWER", now: 2_000 },
+      { type: "JUDGE_BEGIN", now: 2_100 },
+      {
+        type: "VERDICT",
+        song: roxanne,
+        approved: true,
+        star: false,
+        reason: "ja",
+        now: 2_400,
+      },
+      { type: "PLAYING", now: 2_600 },
+      { type: "ANSWER", now: 3_000 },
+      { type: "JUDGE_BEGIN", now: 3_100 },
+      { type: "REPEAT", song: roxanne, now: 3_400 },
+    ]);
+    expect(state.verdictVisible).toBe(true);
+    expect(state.lastVerdict?.reason).toBe("Låten har redan spelats i kedjan.");
+
+    state = reduce(state, { type: "TICK", now: 5_000 }, config).state;
+    expect(state.verdictVisible).toBe(false);
+
+    const stale = { ...state, verdictVisible: true };
+    delete (stale as { verdictVisible?: boolean }).verdictVisible;
+    const restored = reduce(initialState(), { type: "RESTORE", state: stale, now: 5_200 }, config).state;
+    expect(restored.phase).toBe("paused");
+    expect(restored.verdictVisible).toBe(false);
+    expect(restored.lastVerdict?.title).toBe("Roxanne");
+  });
 });

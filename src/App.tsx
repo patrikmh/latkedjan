@@ -109,6 +109,10 @@ function Tonearm({ lifted }: { lifted: boolean }) {
   );
 }
 
+function countLabel(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 function turnLabel(phase: GameState["phase"]): string {
   switch (phase) {
     case "judging":
@@ -605,9 +609,9 @@ function Game() {
               return (
                 <article key={name} className="summary-card" style={{ ["--slot" as string]: index === 0 ? "var(--player-a)" : "var(--player-b)" }}>
                   <h2>{name}</h2>
-                  <p className="stat-line"><strong>{stats.approved}</strong> godkända</p>
-                  <p className="stat-line"><strong>{stats.rejected}</strong> underkända</p>
-                  <p className="stat-line"><strong>{stats.stars}</strong> stjärnor · {stats.timeouts} tider · {stats.repeats} upprepningar</p>
+                  <p className="stat-line"><strong>{stats.approved}</strong> {stats.approved === 1 ? "godkänd" : "godkända"}</p>
+                  <p className="stat-line"><strong>{stats.rejected}</strong> {stats.rejected === 1 ? "underkänd" : "underkända"}</p>
+                  <p className="stat-line"><strong>{stats.stars}</strong> {stats.stars === 1 ? "stjärna" : "stjärnor"} · {countLabel(stats.timeouts, "tid", "tider")} · {countLabel(stats.repeats, "upprepning", "upprepningar")}</p>
                 </article>
               );
             })}
@@ -663,7 +667,7 @@ function Game() {
         <div className="center">
           <p className="turn-label">{turnLabel(state.phase)}</p>
           <p className="player-name">{state.players[state.currentPlayer]}</p>
-          {state.lastVerdict ? (
+          {state.lastVerdict && state.verdictVisible ? (
             <p className={`stamp ${state.lastVerdict.approved ? "ok" : "bad"}`}>
               {state.lastVerdict.approved ? "GODKÄNT" : "UNDERKÄNT"}
               {state.lastVerdict.star ? " ★" : ""}
