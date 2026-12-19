@@ -64,15 +64,106 @@ function PinScreen({ onReady }: { onReady: () => void }) {
     }
   }
   return (
-    <main className="app">
-      <div className="stack panel">
+    <main className="app menu">
+      <form
+        className="stack panel"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
         <h1 className="logo">LÅTKEDJAN</h1>
-        <p className="caption">Ange PIN för att öppna spelet.</p>
-        <input value={pin} onChange={(event) => setPin(event.target.value)} inputMode="numeric" aria-label="PIN" />
+        <p className="lead">Ange PIN för att öppna jukeboxen.</p>
+        <input value={pin} onChange={(event) => setPin(event.target.value)} inputMode="numeric" aria-label="PIN" autoComplete="off" />
         {error ? <p className="stamp bad">{error}</p> : null}
-        <button className="big primary" onClick={() => void submit()}>Öppna</button>
-      </div>
+        <button className="big primary" type="submit">Öppna</button>
+      </form>
     </main>
+  );
+}
+
+function Hearts({ lives, max }: { lives: number; max: number }) {
+  return (
+    <div className="hearts" aria-label={`${lives} liv kvar`}>
+      {Array.from({ length: max }, (_, index) => (
+        <svg key={index} className={index < lives ? "heart" : "heart off"} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21s-7.2-4.6-9.6-8.4C.2 9.2 2.1 4.8 6.3 4.8c2.1 0 3.6 1.2 4.5 2.6.9-1.4 2.4-2.6 4.5-2.6 4.2 0 6.1 4.4 3.9 7.8C19.2 16.4 12 21 12 21z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+function Tonearm({ lifted }: { lifted: boolean }) {
+  return (
+    <svg className={`tonearm ${lifted ? "lifted" : ""}`} viewBox="0 0 120 200" aria-hidden="true">
+      <path d="M86 30 L40 148" fill="none" stroke="#8a6730" strokeWidth="12" strokeLinecap="round" />
+      <path d="M86 30 L40 148" fill="none" stroke="#f6e7c4" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="86" cy="28" r="16" fill="#f0ddb0" stroke="#6d5224" strokeWidth="3" />
+      <circle cx="86" cy="28" r="5" fill="#2a1c0c" />
+      <g transform="translate(40 148) rotate(32)">
+        <rect x="-18" y="-9" width="36" height="18" rx="3" fill="#d7b56a" stroke="#6d5224" strokeWidth="2" />
+        <circle cx="0" cy="16" r="3.2" fill="#1a1208" />
+      </g>
+    </svg>
+  );
+}
+
+function turnLabel(phase: GameState["phase"]): string {
+  switch (phase) {
+    case "judging":
+      return "Domaren funderar";
+    case "listening":
+      return "Lyssnar";
+    case "waiting_playing":
+      return "Spela låten";
+    case "confirming":
+      return "Bekräfta";
+    case "paused":
+      return "Paus";
+    case "theme_reveal":
+      return "Nytt tema";
+    case "turn":
+    case "start":
+    case "theme":
+    case "chain_broken":
+    case "summary":
+      return "Din tur";
+    default: {
+      const exhaustive: never = phase;
+      return exhaustive;
+    }
+  }
+}
+
+function ThemeSign({ name, reveal }: { name: string; reveal: boolean }) {
+  const [lit, setLit] = useState(reveal ? 0 : name.length);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reveal || reduce) {
+      setLit(name.length);
+      return;
+    }
+    setLit(0);
+    const id = window.setInterval(() => {
+      setLit((count) => {
+        if (count >= name.length) {
+          window.clearInterval(id);
+          return count;
+        }
+        return count + 1;
+      });
+    }, 70);
+    return () => window.clearInterval(id);
+  }, [name, reveal]);
+  return (
+    <p className="theme-name" aria-label={name}>
+      {[...name].map((letter, index) => (
+        <span key={`${letter}-${index}`} className={`glyph ${index < lit ? "on" : ""}`}>
+          {letter === " " ? "\u00a0" : letter}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -377,7 +468,27 @@ function Game() {
   const playerColor = state.currentPlayer === 0 ? "var(--player-a)" : "var(--player-b)";
   const seconds = Math.ceil(state.clockRemainingMs / 1000);
   const warn = state.clockRemainingMs <= config.COUNTDOWN_WARN_S * 1000 && state.clockRunning;
-  const hearts = "♥".repeat(state.lives) + "♡".repeat(Math.max(0, config.MAX_LIVES - state.lives));
+  const clockRatio = state.clockDurationMs > 0 ? Math.max(0, Math.min(1, state.clockRemainingMs / state.clockDurationMs)) : 1;
+  const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const previousChain = useRef(state.chainLength);
+
+  useEffect(() => {
+    if (!state.lastVerdict) return;
+    setFlash(state.lastVerdict.approved ? "ok" : "bad");
+    const id = window.setTimeout(() => setFlash(null), 1200);
+    return () => window.clearTimeout(id);
+  }, [state.lastVerdict]);
+
+  useEffect(() => {
+    if (state.chainLength > previousChain.current) {
+      setRolling(true);
+      const id = window.setTimeout(() => setRolling(false), 700);
+      previousChain.current = state.chainLength;
+      return () => window.clearTimeout(id);
+    }
+    previousChain.current = state.chainLength;
+  }, [state.chainLength]);
 
   const screen = useMemo(() => state.phase, [state.phase]);
 
@@ -385,12 +496,12 @@ function Game() {
 
   if (showSettings) {
     return (
-      <main className="app">
-        <section className="panel stack">
+      <main className="app menu">
+        <section className="panel stack settings">
           <h1 className="logo">LÅTKEDJAN</h1>
           <label>Effektvolym <input type="range" min={0} max={1} step={0.05} value={settings.effectsVolume} onChange={(event) => setSettings({ ...settings, effectsVolume: Number(event.target.value) })} /></label>
           <label>Röstvolym <input type="range" min={0} max={1} step={0.05} value={settings.voiceVolume} onChange={(event) => setSettings({ ...settings, voiceVolume: Number(event.target.value) })} /></label>
-          <label><input type="checkbox" checked={settings.effectsEnabled} onChange={(event) => setSettings({ ...settings, effectsEnabled: event.target.checked })} /> Ljudeffekter</label>
+          <label className="check"><input type="checkbox" checked={settings.effectsEnabled} onChange={(event) => setSettings({ ...settings, effectsEnabled: event.target.checked })} /> Ljudeffekter</label>
           <label>Svårighet
             <select value={settings.difficulty} onChange={(event) => setSettings({ ...settings, difficulty: event.target.value as Settings["difficulty"] })}>
               <option value="latt">Lätt</option>
@@ -408,12 +519,20 @@ function Game() {
 
   if (screen === "start") {
     return (
-      <main className="app">
+      <main className="app menu">
         <section className="panel stack">
           <h1 className="logo">LÅTKEDJAN</h1>
-          <p className="definition">Två spelare, ett tema, fem liv. Föraren spelar med rösten.</p>
-          <input value={names[0]} onChange={(event) => setNames([event.target.value, names[1]])} aria-label="Spelare 1" />
-          <input value={names[1]} onChange={(event) => setNames([names[0], event.target.value])} aria-label="Spelare 2" />
+          <p className="lead">Två spelare, ett tema, fem liv. Föraren spelar med rösten.</p>
+          <div className="players">
+            <label className="player-slot" style={{ ["--slot" as string]: "var(--player-a)" }}>
+              <span>Spelare 1</span>
+              <input value={names[0]} onChange={(event) => setNames([event.target.value, names[1]])} aria-label="Spelare 1" />
+            </label>
+            <label className="player-slot" style={{ ["--slot" as string]: "var(--player-b)" }}>
+              <span>Spelare 2</span>
+              <input value={names[1]} onChange={(event) => setNames([names[0], event.target.value])} aria-label="Spelare 2" />
+            </label>
+          </div>
           <p className="muted">Rekord: {state.record ? `${state.record.length} · ${state.record.theme}` : "inget ännu"}</p>
           <div className="row">
             <button className="big primary" onClick={() => void startTrip()}>Starta resa</button>
@@ -426,34 +545,37 @@ function Game() {
 
   if (screen === "theme" || screen === "chain_broken") {
     return (
-      <main className="app">
+      <main className="app menu">
         <section className="panel stack">
-          <p className="caption">{screen === "chain_broken" ? state.caption : "Nytt tema"}</p>
+          <p className="brand">LÅTKEDJAN</p>
+          <p className="lead">{screen === "chain_broken" ? state.caption : "Nytt tema"}</p>
           {state.newRecord ? <p className="stamp ok">NYTT REKORD</p> : null}
-          <div className="row">
+          <div className="diff">
             {(["latt", "medel", "svar", "blandat"] as const).map((level) => (
-              <button key={level} className="big" onClick={() => setSettings({ ...settings, difficulty: level })}>
+              <button key={level} className={`big ${settings.difficulty === level ? "on" : ""}`} onClick={() => setSettings({ ...settings, difficulty: level })}>
                 {level === "latt" ? "Lätt" : level === "medel" ? "Medel" : level === "svar" ? "Svår" : "Blandat"}
               </button>
             ))}
           </div>
-          <button className="big primary" disabled={busy} onClick={() => void chooseRandomTheme()}>Slumpa</button>
-          <input value={themeDraft} onChange={(event) => setThemeDraft(event.target.value)} placeholder="Eget tema" />
-          <div className="row">
-            <button className="big" onClick={() => themeDraft && void submitCustomTheme(themeDraft)}>Eget tema</button>
+          <button className="big primary" disabled={busy} onClick={() => void chooseRandomTheme()}>{busy ? "Slumpar…" : "Slumpa"}</button>
+          <div className="theme-custom">
+            <input value={themeDraft} onChange={(event) => setThemeDraft(event.target.value)} placeholder="Skriv ett eget tema" aria-label="Eget tema" />
+            <button className="big" onClick={() => themeDraft && void submitCustomTheme(themeDraft)}>Använd</button>
             <button className="big" onClick={() => startListening("theme")}>Säg temat</button>
           </div>
           {themeWarning ? (
-            <div>
+            <div className="stack">
               <p className="caption">Det temat kan vara för smalt. Köra ändå?</p>
-              <button className="big" onClick={() => {
-                dispatch({ type: "THEME_READY", theme: { name: themeWarning, definition: `Låtar som passar temat ${themeWarning}.` }, now: Date.now() });
-                setThemeWarning(null);
-              }}>Ja</button>
-              <button className="big" onClick={() => setThemeWarning(null)}>Nej</button>
+              <div className="row">
+                <button className="big" onClick={() => {
+                  dispatch({ type: "THEME_READY", theme: { name: themeWarning, definition: `Låtar som passar temat ${themeWarning}.` }, now: Date.now() });
+                  setThemeWarning(null);
+                }}>Ja</button>
+                <button className="big" onClick={() => setThemeWarning(null)}>Nej</button>
+              </div>
             </div>
           ) : null}
-          {screen === "chain_broken" ? <button className="big" onClick={() => dispatch({ type: "NEW_CHAIN", now: Date.now() })}>Ny kedja</button> : null}
+          {screen === "chain_broken" ? <button className="big primary" onClick={() => dispatch({ type: "NEW_CHAIN", now: Date.now() })}>Ny kedja</button> : null}
           <button className="big" onClick={() => void finishTrip()}>Vi är framme</button>
         </section>
       </main>
@@ -462,57 +584,88 @@ function Game() {
 
   if (screen === "summary") {
     return (
-      <main className="app">
+      <main className="app menu">
         <section className="panel stack">
           <h1 className="logo">LÅTKEDJAN</h1>
-          <p className="caption">{state.caption}</p>
-          <p>Kedjor: {state.chainsThisTrip}. Längsta kedja: {state.longestChainThisTrip}.</p>
-          {state.players.map((name, index) => {
-            const stats = state.tripStats[index];
-            return (
-              <p key={name}>
-                {name}: {stats.approved} godkända, {stats.rejected} underkända, {stats.timeouts} tider, {stats.repeats} upprepningar, {stats.stars} stjärnor
-              </p>
-            );
-          })}
+          <p className="lead">{state.caption}</p>
+          <p className="muted">Kedjor: {state.chainsThisTrip}. Längsta kedja: {state.longestChainThisTrip}.</p>
+          <div className="summary-grid">
+            {state.players.map((name, index) => {
+              const stats = state.tripStats[index];
+              return (
+                <article key={name} className="summary-card" style={{ ["--slot" as string]: index === 0 ? "var(--player-a)" : "var(--player-b)" }}>
+                  <h2>{name}</h2>
+                  <p className="stat-line"><strong>{stats.approved}</strong> godkända</p>
+                  <p className="stat-line"><strong>{stats.rejected}</strong> underkända</p>
+                  <p className="stat-line"><strong>{stats.stars}</strong> stjärnor · {stats.timeouts} tider · {stats.repeats} upprepningar</p>
+                </article>
+              );
+            })}
+          </div>
           <button className="big primary" onClick={() => setState(initialState(state.record))}>Ny resa</button>
         </section>
       </main>
     );
   }
 
+  const spinning = state.phase === "turn" || state.phase === "listening" || state.phase === "waiting_playing" || state.phase === "theme_reveal";
+
   return (
-    <main className={`app ${state.phase === "paused" ? "paused" : ""}`} style={{ ["--player" as string]: playerColor }}>
-      <header className="sign">
-        <p className="theme-name">{state.theme?.name ?? "Låtkedjan"}</p>
-        <p className="definition">{state.theme?.definition}</p>
-        <div className="status">
-          <span className="hearts">{hearts}</span>
-          <span className="stars">★ {state.starsEarned}</span>
-          <span className="chain">{state.chainLength}</span>
-          <span>Rekord: {state.record?.length ?? 0}</span>
+    <main
+      className={`app ${state.phase === "paused" ? "paused" : ""}`}
+      style={{ ["--player" as string]: playerColor, ["--clock" as string]: String(clockRatio) }}
+    >
+      <header className={`sign ${flash === "ok" ? "lit-ok" : ""} ${flash === "bad" ? "lit-bad" : ""}`}>
+        <div>
+          <p className="brand">LÅTKEDJAN</p>
+          <ThemeSign name={state.theme?.name ?? "Låtkedjan"} reveal={state.phase === "theme_reveal"} />
+          <p className="definition">{state.theme?.definition}</p>
+        </div>
+        <div className="scoreboard">
+          <div className="meter lives">
+            <span>Liv</span>
+            <Hearts lives={state.lives} max={config.MAX_LIVES} />
+          </div>
+          <div className="meter">
+            <span>Stjärnor</span>
+            <strong>★ {state.starsEarned}</strong>
+          </div>
+          <div className={`meter chain-window ${rolling ? "roll" : ""}`}>
+            <span>Kedja</span>
+            <strong>{String(state.chainLength).padStart(2, "0")}</strong>
+          </div>
+          <div className="meter">
+            <span>Rekord</span>
+            <strong>{String(state.record?.length ?? 0).padStart(2, "0")}</strong>
+          </div>
         </div>
       </header>
       <section className="stage">
         <div className="vinyl-wrap">
-          <div className={`ring ${warn ? "warn" : ""}`} />
-          <div className={`vinyl ${state.phase === "turn" || state.phase === "listening" ? "" : "still"} ${warn ? "warn" : ""}`}>
-            <div className="label">{state.phase === "judging" ? "…" : seconds}</div>
+          <div className="deck">
+            <div className={`ring ${warn ? "warn" : ""}`} />
+            <div className={`vinyl ${spinning ? "" : "still"} ${state.phase === "chain_broken" ? "brake" : ""}`}>
+              <div className="label">{state.phase === "judging" ? "…" : seconds}</div>
+            </div>
+            <Tonearm lifted={state.phase === "judging" || state.phase === "paused"} />
           </div>
         </div>
         <div className="center">
-          <p className="turn-label">{state.phase === "judging" ? "Domaren funderar" : "Din tur"}</p>
+          <p className="turn-label">{turnLabel(state.phase)}</p>
           <p className="player-name">{state.players[state.currentPlayer]}</p>
           {state.lastVerdict ? (
             <p className={`stamp ${state.lastVerdict.approved ? "ok" : "bad"}`}>
               {state.lastVerdict.approved ? "GODKÄNT" : "UNDERKÄNT"}
+              {state.lastVerdict.star ? " ★" : ""}
             </p>
           ) : null}
-          <p className="caption">{state.caption}</p>
+          {state.caption && state.caption !== turnLabel(state.phase) && state.caption !== `Din tur, ${state.players[state.currentPlayer]}.` && state.caption !== "Domaren funderar" && state.caption !== "Lyssnar…" ? (
+            <p className="caption">{state.caption}</p>
+          ) : null}
           <p className="live">{interim}</p>
           {!speechAvailable() || state.phase === "listening" || state.phase === "turn" ? (
             <form
-              className="row"
+              className="answer-form"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!typed.trim()) return;
@@ -521,7 +674,7 @@ function Game() {
                 setTyped("");
               }}
             >
-              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Skriv låten om rösten inte hörs" />
+              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Skriv låten" aria-label="Skriv låten om rösten inte hörs" />
               <button className="big" type="submit">Skicka</button>
             </form>
           ) : null}
@@ -533,7 +686,9 @@ function Game() {
           ) : null}
         </div>
         <aside className="rail">
-          <button className={`primary ${state.phase === "listening" ? "listening" : ""}`} onClick={() => dispatch({ type: "ANSWER", now: Date.now() })}>Svara</button>
+          <button className={`primary ${state.phase === "listening" ? "listening" : ""}`} onClick={() => dispatch({ type: "ANSWER", now: Date.now() })}>
+            {state.phase === "listening" ? "Lyssnar" : "Svara"}
+          </button>
           <button onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}>Spelar</button>
           <button onClick={() => dispatch({ type: state.phase === "paused" ? "RESUME" : "PAUSE", now: Date.now() })}>
             {state.phase === "paused" ? "Fortsätt" : "Paus"}
@@ -542,12 +697,12 @@ function Game() {
         </aside>
       </section>
       <footer className="footer">
-        <span>
+        <span className="now">
           {state.lastVerdict
             ? `${state.lastVerdict.title} · ${state.lastVerdict.artist} · ${state.lastVerdict.reason}`
             : "Ingen låt godkänd ännu"}
         </span>
-        <button className="big" onClick={() => { cancelSpeech(); setShowSettings(true); }}>Inställningar</button>
+        <button className="settings-link" onClick={() => { cancelSpeech(); setShowSettings(true); }}>Inställningar</button>
       </footer>
     </main>
   );

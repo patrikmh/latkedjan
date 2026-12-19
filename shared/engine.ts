@@ -10,6 +10,10 @@ import type {
 } from "./types.ts";
 import { songKey } from "./normalize.ts";
 
+function songsWord(count: number): string {
+  return count === 1 ? "låt" : "låtar";
+}
+
 const emptyStats = (): PlayerStats => ({
   approved: 0,
   rejected: 0,
@@ -127,10 +131,10 @@ function loseLife(
     state.phase = "chain_broken";
     state.chainsThisTrip += 1;
     state.longestChainThisTrip = Math.max(state.longestChainThisTrip, state.chainLength);
-    state.caption = `Kedjan bröts efter ${state.chainLength} låtar.`;
+    state.caption = `Kedjan bröts efter ${state.chainLength} ${songsWord(state.chainLength)}.`;
     effects.push({ type: "sound", name: "buzzer" });
     effects.push({ type: "sound", name: "broken" });
-    effects.push({ type: "speak", text: `Kedjan bröts efter ${state.chainLength} låtar.` });
+    effects.push({ type: "speak", text: `Kedjan bröts efter ${state.chainLength} ${songsWord(state.chainLength)}.` });
     const themeName = state.theme?.name ?? "";
     if (state.chainLength > (state.record?.length ?? 0)) {
       state.record = {
@@ -140,7 +144,7 @@ function loseLife(
       };
       state.newRecord = true;
       effects.push({ type: "sound", name: "record" });
-      effects.push({ type: "speak", text: `Nytt rekord: ${state.chainLength} låtar!` });
+      effects.push({ type: "speak", text: `Nytt rekord: ${state.chainLength} ${songsWord(state.chainLength)}!` });
     }
     return;
   }
@@ -233,10 +237,10 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     live.resumePhase = null;
     live.clockRunning = false;
     if (live.chainSurvivedTrip) {
-      live.caption = `Kedjan klarade hela resan: ${live.chainLength} låtar!`;
+      live.caption = `Kedjan klarade hela resan: ${live.chainLength} ${songsWord(live.chainLength)}!`;
       effects.push({
         type: "speak",
-        text: `Kedjan klarade hela resan: ${live.chainLength} låtar!`,
+        text: `Kedjan klarade hela resan: ${live.chainLength} ${songsWord(live.chainLength)}!`,
       });
     } else {
       live.caption = "Vi är framme.";

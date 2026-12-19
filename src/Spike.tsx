@@ -61,19 +61,21 @@ export function Spike() {
   }
 
   return (
-    <main className="app">
-      <h1 className="logo">LÅTKEDJAN</h1>
-      <p className="definition">Fas 0, spiketest. Kör testerna i bilen och läs av resultaten.</p>
-      <div className="row">
-        <button className="big" onClick={() => void mic()}>Mikrofon</button>
-        <button className="big" onClick={speech}>Tal och lagring</button>
-        <button className="big" onClick={tone}>Ljud</button>
-        <button className="big primary" onClick={() => void send()}>Spara logg</button>
-      </div>
-      <div className="panel" style={{ height: 18 }}>
-        <div style={{ width: `${Math.min(100, level)}%`, height: "100%", background: "var(--ok)" }} />
-      </div>
-      <pre className="panel" style={{ overflow: "auto", fontSize: 20 }}>{lines.join("\n")}</pre>
+    <main className="app menu">
+      <section className="panel stack">
+        <h1 className="logo">LÅTKEDJAN</h1>
+        <p className="lead">Fas 0, spiketest. Kör testerna i bilen och läs av resultaten.</p>
+        <div className="row">
+          <button className="big" onClick={() => void mic()}>Mikrofon</button>
+          <button className="big" onClick={speech}>Tal och lagring</button>
+          <button className="big" onClick={tone}>Ljud</button>
+          <button className="big primary" onClick={() => void send()}>Spara logg</button>
+        </div>
+        <div className="level">
+          <div style={{ width: `${Math.min(100, level)}%` }} />
+        </div>
+        <pre className="spike-log">{lines.join("\n")}</pre>
+      </section>
     </main>
   );
 }
