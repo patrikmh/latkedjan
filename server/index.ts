@@ -1,0 +1,297 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import fastifyStatic from "@fastify/static";
+import websocket from "@fastify/websocket";
+import { addTripStats, logSpike, readStats, rememberTheme } from "./db.ts";
+import { findRepeat, identifySong, judgeSong, lyricsFor, parseUtterance } from "./judge.ts";
+import { randomTheme, validateTheme, type Difficulty } from "./themes.ts";
+import type { SongRef } from "../shared/types.ts";
+
+const PORT = Number(process.env.PORT || 8787);
+const PIN = process.env.APP_PIN || "2468";
+const SECRET = process.env.SESSION_SECRET || "latkedjan-dev-secret";
+const COOKIE = "latkedjan_session";
+
+interface PendingAnswer {
+  theme: string;
+  definition: string;
+  motivation: string | null;
+  chain: SongRef[];
+  candidates: { title: string; artist: string }[];
+  index: number;
+  parsedSure: boolean;
+}
+
+const pending = new Map<string, PendingAnswer>();
+const hits = new Map<string, number[]>();
+
+function sign(value: string): string {
+  return crypto.createHmac("sha256", SECRET).update(value).digest("hex");
+}
+
+function makeSession(): string {
+  const value = `${Date.now()}.${crypto.randomBytes(8).toString("hex")}`;
+  return `${value}.${sign(value)}`;
+}
+
+function validSession(token: string | undefined): boolean {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const value = `${parts[0]}.${parts[1]}`;
+  const expected = sign(value);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(parts[2]), Buffer.from(expected));
+  } catch {
+    return false;
+  }
+}
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const windowHits = (hits.get(ip) ?? []).filter((stamp) => now - stamp < 60_000);
+  if (windowHits.length >= 30) {
+    hits.set(ip, windowHits);
+    return true;
+  }
+  windowHits.push(now);
+  hits.set(ip, windowHits);
+  return false;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+async function finishAnswer(pendingAnswer: PendingAnswer, candidate: { title: string; artist: string }) {
+  const identified = await identifySong({
+    title: candidate.title,
+    artist: candidate.artist || null,
+    description: null,
+    motivation: pendingAnswer.motivation,
+    candidates: [candidate],
+    confidence: 0.9,
+    sure_exists: pendingAnswer.parsedSure,
+  });
+  if (!identified.song) return { status: "not_found" as const };
+
+  const song = identified.song;
+  const repeated = findRepeat(pendingAnswer.chain, song, null);
+  if (repeated) return { status: "repeat" as const, song };
+
+  const started = Date.now();
+  let verdict = await judgeSong({
+    theme: pendingAnswer.theme,
+    definition: pendingAnswer.definition,
+    song,
+    motivation: pendingAnswer.motivation,
+    chain: pendingAnswer.chain,
+    lyrics: null,
+    allowNeedsLyrics: true,
+    webSearch: false,
+    timeoutMs: 4000,
+  });
+
+  if (verdict.verdict === "needs_lyrics" && Date.now() - started < 9000) {
+    const lyrics = await lyricsFor(song);
+    verdict = await judgeSong({
+      theme: pendingAnswer.theme,
+      definition: pendingAnswer.definition,
+      song,
+      motivation: pendingAnswer.motivation,
+      chain: pendingAnswer.chain,
+      lyrics,
+      allowNeedsLyrics: false,
+      webSearch: !lyrics,
+      timeoutMs: 4000,
+    });
+  }
+
+  if (verdict.verdict === "needs_lyrics") {
+    verdict = { ...verdict, verdict: "approved", reason: "Tveksamt fall godkänns.", reason_short: "Tveksamt, godkänt." };
+  }
+
+  const cover = findRepeat(pendingAnswer.chain, song, verdict.same_song_as);
+  if (cover && verdict.same_song_as) return { status: "repeat" as const, song };
+
+  return {
+    status: "verdict" as const,
+    song,
+    verdict: {
+      verdict: verdict.verdict,
+      reason: verdict.reason,
+      reason_short: verdict.reason_short,
+      star: verdict.star,
+      basis: verdict.basis,
+    },
+  };
+}
+
+const app = Fastify({ logger: true });
+await app.register(cookie);
+await app.register(websocket);
+
+app.get("/api/health", async () => ({ ok: true, service: "latkedjan" }));
+
+app.post("/api/session", async (request, reply) => {
+  const body = request.body as { pin?: string };
+  if (!body?.pin || body.pin !== PIN) return reply.code(401).send({ error: "Fel PIN" });
+  const token = makeSession();
+  reply.setCookie(COOKIE, token, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+  return { ok: true };
+});
+
+app.addHook("preHandler", async (request, reply) => {
+  if (!request.url.startsWith("/api/")) return;
+  if (request.url.startsWith("/api/health") || request.url.startsWith("/api/session")) return;
+  if (!validSession(request.cookies[COOKIE])) return reply.code(401).send({ error: "unauthorized" });
+});
+
+app.post("/api/answer", async (request, reply) => {
+  if (rateLimited(request.ip)) return reply.code(429).send({ error: "rate_limited" });
+  const body = request.body as {
+    alternatives?: string[];
+    theme?: string;
+    definition?: string;
+    chain?: SongRef[];
+  };
+  const alternatives = (body.alternatives ?? []).map((item) => item.trim()).filter(Boolean).slice(0, 3);
+  if (!alternatives.length || !body.theme) return reply.code(400).send({ error: "missing_answer" });
+
+  const deadline = Date.now() + 10_000;
+  try {
+    const parsed = await withTimeout(parseUtterance(alternatives, body.theme), 3000);
+    const chain = body.chain ?? [];
+    if (!parsed.artist && parsed.candidates.length >= 2) {
+      const id = crypto.randomUUID();
+      pending.set(id, {
+        theme: body.theme,
+        definition: body.definition ?? "",
+        motivation: parsed.motivation,
+        chain,
+        candidates: parsed.candidates,
+        index: 0,
+        parsedSure: parsed.sure_exists,
+      });
+      const candidate = parsed.candidates[0];
+      return { status: "confirm", answerId: id, candidate };
+    }
+
+    const identified = await identifySong(parsed);
+    if (!identified.song) return { status: "not_found" };
+    const result = await withTimeout(
+      finishAnswer(
+        {
+          theme: body.theme,
+          definition: body.definition ?? "",
+          motivation: parsed.motivation,
+          chain,
+          candidates: identified.candidates,
+          index: 0,
+          parsedSure: parsed.sure_exists,
+        },
+        { title: identified.song.title, artist: identified.song.artist },
+      ),
+      Math.max(500, deadline - Date.now()),
+    );
+    return result;
+  } catch (error) {
+    request.log.error(error);
+    const fallbackTitle = alternatives[0];
+    return {
+      status: "verdict",
+      song: { title: fallbackTitle, artist: "Okänd artist", lengthMs: null },
+      verdict: {
+        verdict: "approved",
+        reason: "Domaren hann inte svara, så låten godkändes.",
+        reason_short: "Godkänt efter tidsgräns.",
+        star: false,
+        basis: "none",
+      },
+    };
+  }
+});
+
+app.post("/api/answer/:id/confirm", async (request, reply) => {
+  const { id } = request.params as { id: string };
+  const body = request.body as { accept?: boolean };
+  const item = pending.get(id);
+  if (!item) return reply.code(404).send({ error: "unknown_answer" });
+  if (body.accept !== false) {
+    pending.delete(id);
+    const candidate = item.candidates[item.index];
+    return finishAnswer(item, candidate);
+  }
+  item.index += 1;
+  if (item.index >= item.candidates.length) {
+    pending.delete(id);
+    return { status: "not_found" };
+  }
+  return { status: "confirm", answerId: id, candidate: item.candidates[item.index] };
+});
+
+app.post("/api/theme/random", async (request) => {
+  const body = request.body as { difficulty?: Difficulty };
+  const stats = readStats();
+  const theme = await randomTheme(body.difficulty ?? "blandat", stats.recentThemes);
+  rememberTheme(theme.theme);
+  return theme;
+});
+
+app.post("/api/theme/validate", async (request) => {
+  const body = request.body as { theme?: string };
+  return validateTheme(body.theme ?? "");
+});
+
+app.get("/api/stats", async () => readStats());
+
+app.post("/api/stats/trip", async (request) => {
+  const body = request.body as {
+    players: Parameters<typeof addTripStats>[0]["players"];
+    record: Parameters<typeof addTripStats>[0]["record"];
+    names?: [string, string];
+  };
+  return addTripStats(body);
+});
+
+app.post("/api/spike-log", async (request) => {
+  logSpike(request.body ?? {});
+  return { ok: true };
+});
+
+app.get("/ws/remote-mic", { websocket: true }, (socket) => {
+  socket.send(JSON.stringify({ type: "ready", note: "Reservmikrofonen aktiveras efter fas 0." }));
+});
+
+const dist = path.join(process.cwd(), "dist");
+if (fs.existsSync(dist)) {
+  await app.register(fastifyStatic, { root: dist });
+  app.setNotFoundHandler((request, reply) => {
+    if (request.url.startsWith("/api/") || request.url.startsWith("/ws/")) {
+      return reply.code(404).send({ error: "not_found" });
+    }
+    return reply.sendFile("index.html");
+  });
+}
+
+await app.listen({ port: PORT, host: "0.0.0.0" });
