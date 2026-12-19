@@ -26,6 +26,7 @@ import {
 import {
   clearTrip,
   loadNames,
+  loadPlayedThemes,
   loadSettings,
   loadStats,
   loadTrip,
@@ -33,6 +34,7 @@ import {
   saveSettings,
   saveStats,
   saveTrip,
+  rememberPlayedTheme,
   type Settings,
 } from "./storage.ts";
 
@@ -641,8 +643,9 @@ function Game() {
     try {
       const theme = await api<ThemeResponse>("/api/theme/random", {
         method: "POST",
-        body: JSON.stringify({ difficulty: settings.difficulty }),
+        body: JSON.stringify({ difficulty: settings.difficulty, played: loadPlayedThemes() }),
       });
+      rememberPlayedTheme(theme.theme);
       dispatch({
         type: "THEME_READY",
         theme: { name: theme.theme, definition: theme.definition },
@@ -665,6 +668,7 @@ function Game() {
       setThemeWarning(theme);
       return;
     }
+    rememberPlayedTheme(theme);
     dispatch({
       type: "THEME_READY",
       theme: { name: theme, definition: checked.definition },

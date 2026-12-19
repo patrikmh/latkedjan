@@ -80,3 +80,27 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
+
+const THEMES_KEY = "latkedjan-played-themes";
+
+/** Every theme played in this car, newest first. Kept here too because the free server forgets on restart. */
+export function loadPlayedThemes(): string[] {
+  try {
+    const raw = localStorage.getItem(THEMES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberPlayedTheme(theme: string): void {
+  const name = theme.trim();
+  if (!name) return;
+  const list = [name, ...loadPlayedThemes().filter((item) => item.toLowerCase() !== name.toLowerCase())].slice(0, 400);
+  try {
+    localStorage.setItem(THEMES_KEY, JSON.stringify(list));
+  } catch {
+    // Storage full or blocked: the server list still helps.
+  }
+}

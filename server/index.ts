@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import Fastify from "fastify";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
@@ -289,7 +289,19 @@ if (readThemeHistory(1).length === 0) {
 }
 
 app.post("/api/theme/random", async (request, reply) => {
-  const body = request.body as { difficulty?: Difficulty };
+  const body = request.body as { difficulty?: Difficulty; played?: unknown };
+  // The car keeps its own list, which survives when the free server forgets its database.
+  const played = Array.isArray(body.played)
+    ? body.played.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 400)
+    : [];
+  const known = new Set(readThemeHistory(1000).map((entry) => themeKey(entry.theme)));
+  for (const theme of [...played].reverse()) {
+    const key = themeKey(theme);
+    if (key && !known.has(key)) {
+      recordThemeHistory(key, theme.trim(), null, null);
+      known.add(key);
+    }
+  }
   try {
     const theme = await randomTheme(body.difficulty ?? "blandat", readThemeHistory());
     rememberTheme(theme.theme);
@@ -444,10 +456,7 @@ app.get("/api/spotify/status", async (request, reply) => {
 });
 
 /** Cover, length and the exact track for a song, with the user's token or else the app's. */
-const trackRoute = async (
-  request: { body?: unknown; query?: unknown; cookies: Record<string, string | undefined>; log: { warn: (...args: unknown[]) => void } },
-  reply: CookieReply & { code: (status: number) => { send: (body: unknown) => unknown } },
-) => {
+const trackRoute = async (request: FastifyRequest, reply: FastifyReply) => {
   if (!spotifyConfigured()) return reply.code(503).send({ error: "not_configured" });
   const body = ((request.body as object | undefined) ?? (request.query as object | undefined) ?? {}) as { title?: string; artist?: string };
   const title = body.title?.trim() ?? "";
