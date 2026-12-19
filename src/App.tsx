@@ -10,6 +10,7 @@ import { loadVoiceConfig } from "./voice.ts";
 import { splitTitleArtist } from "../shared/normalize.ts";
 import { Spike } from "./Spike.tsx";
 import { Stage } from "./Stage.tsx";
+import { Demo } from "./Demo.tsx";
 import {
   BootScreen,
   CountUp,
@@ -76,6 +77,7 @@ function fallbackSong(text: string | undefined): SongRef {
 
 export function App() {
   if (window.location.pathname === "/spike") return <SpikeGate />;
+  if (window.location.pathname === "/demo") return <Demo />;
   return <Game />;
 }
 

@@ -1200,3 +1200,8 @@ a.key {
 @media (prefers-reduced-motion: reduce) {
   .keys-sweep { display: none; }
 }
+
+/* /demo: the mechanism on its own, for showing and for checking the 3D */
+.screen.demo { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; padding: 18px; }
+.demo-window { min-height: 0; }
+.demo-caption { margin: 0; display: flex; align-items: center; gap: 16px; font-size: 32px; color: var(--cream); }
