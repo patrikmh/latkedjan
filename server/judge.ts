@@ -1,7 +1,7 @@
 import { fetchLyrics } from "./lyrics.ts";
 import { lookupSong } from "./musicbrainz.ts";
 import { hasOpenAI, judgeModel, openaiJson } from "./openai.ts";
-import { normalizeArtist, normalizeTitle, songKey } from "../shared/normalize.ts";
+import { normalizeArtist, normalizeTitle, songKey, splitTitleArtist } from "../shared/normalize.ts";
 import type { SongRef } from "../shared/types.ts";
 
 export interface ParseResult {
@@ -99,23 +99,34 @@ function sanitizeVerdict(verdict: Verdict, allowNeedsLyrics: boolean): Verdict {
   return next;
 }
 
-export async function parseUtterance(alternatives: string[], theme: string): Promise<ParseResult> {
+export async function parseUtterance(
+  alternatives: string[],
+  theme: string,
+  timeoutMs = 3000,
+): Promise<ParseResult> {
   if (!hasOpenAI()) return localParse(alternatives);
-  return openaiJson<ParseResult>({
-    model: judgeModel(),
-    timeoutMs: 3000,
-    format: { name: "parse_song", schema: parseSchema },
-    system:
-      "Tolka ett svenskt eller engelskt spelar­yttrande till en låt. Plocka ut titel, artist, beskrivning och motivering. Både med, av och by markerar artisten. Vid bara titel, föreslå den mest kända artistens version. Vid en beskrivning, föreslå låtar som passar. Rätta en felaktig artist, till exempel Sting till The Police för Roxanne. Ge högst tre kandidater.",
-    user: JSON.stringify({ alternatives, theme }),
-  });
+  try {
+    return await openaiJson<ParseResult>({
+      model: judgeModel(),
+      timeoutMs,
+      format: { name: "parse_song", schema: parseSchema },
+      system:
+        "Tolka ett svenskt eller engelskt spelar­yttrande till en låt. Plocka ut titel, artist, beskrivning och motivering. Både med, av och by markerar artisten. Vid bara titel, föreslå den mest kända artistens version. Vid en beskrivning, föreslå låtar som passar. Rätta en felaktig artist, till exempel Sting till The Police för Roxanne. Ge högst tre kandidater.",
+      user: JSON.stringify({ alternatives, theme }),
+    });
+  } catch (error) {
+    // A failed parse must not end in the timeout approval: the local parser
+    // still lets MusicBrainz and the judge do their work.
+    console.warn("parse_fallback_local", error instanceof Error ? error.message : error);
+    return localParse(alternatives);
+  }
 }
 
-function localParse(alternatives: string[]): ParseResult {
+export { splitTitleArtist };
+
+export function localParse(alternatives: string[]): ParseResult {
   const text = alternatives[0] ?? "";
-  const match = text.match(/^(.*?)(?:\s+(?:med|av|by)\s+)(.+)$/i);
-  const title = (match?.[1] ?? text).replace(/["“”]/g, "").trim();
-  const artist = match?.[2]?.trim() ?? null;
+  const { title, artist } = splitTitleArtist(text);
   return {
     title: title || null,
     artist,

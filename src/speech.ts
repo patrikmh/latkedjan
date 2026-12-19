@@ -1,4 +1,5 @@
 import type { ListenMode } from "../shared/types.ts";
+import { CloudSpeechInput, cloudStt } from "./voice.ts";
 
 type RecognitionLike = {
   lang: string;
@@ -41,7 +42,12 @@ function recognitionCtor(): (new () => RecognitionLike) | null {
 }
 
 export function speechAvailable(): boolean {
-  return recognitionCtor() != null;
+  return cloudStt() || recognitionCtor() != null;
+}
+
+export function speechEngine(): "elevenlabs" | "browser" | "none" {
+  if (cloudStt()) return "elevenlabs";
+  return recognitionCtor() ? "browser" : "none";
 }
 
 export class WebSpeechInput {
@@ -102,5 +108,26 @@ export class WebSpeechInput {
       // The recognition session may already have ended.
     }
     this.recognition = null;
+  }
+}
+
+/** Uses ElevenLabs when the server has a key, otherwise the browser's recognition. */
+export class SpeechInput {
+  private web = new WebSpeechInput();
+  private cloud = new CloudSpeechInput();
+
+  set onLevel(handler: ((level: number) => void) | null) {
+    this.cloud.onLevel = handler;
+  }
+
+  start(mode: ListenMode, handlers: SpeechHandlers, maxMs?: number): void {
+    this.stop();
+    if (cloudStt()) this.cloud.start(mode, handlers, maxMs);
+    else this.web.start(mode, handlers);
+  }
+
+  stop(): void {
+    this.web.stop();
+    this.cloud.stop();
   }
 }

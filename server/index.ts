@@ -6,8 +6,9 @@ import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import { addTripStats, logSpike, readStats, rememberTheme } from "./db.ts";
-import { findRepeat, identifySong, judgeSong, lyricsFor, parseUtterance } from "./judge.ts";
+import { findRepeat, identifySong, judgeSong, lyricsFor, parseUtterance, splitTitleArtist } from "./judge.ts";
 import { randomTheme, validateTheme, type Difficulty } from "./themes.ts";
+import { synthesize, transcribe, voiceConfig } from "./elevenlabs.ts";
 import type { SongRef } from "../shared/types.ts";
 
 const PORT = Number(process.env.PORT || 8787);
@@ -50,15 +51,16 @@ function validSession(token: string | undefined): boolean {
   }
 }
 
-function rateLimited(ip: string): boolean {
+function rateLimited(ip: string, bucket = "answer", limit = 30): boolean {
   const now = Date.now();
-  const windowHits = (hits.get(ip) ?? []).filter((stamp) => now - stamp < 60_000);
-  if (windowHits.length >= 30) {
-    hits.set(ip, windowHits);
+  const id = `${bucket}:${ip}`;
+  const windowHits = (hits.get(id) ?? []).filter((stamp) => now - stamp < 60_000);
+  if (windowHits.length >= limit) {
+    hits.set(id, windowHits);
     return true;
   }
   windowHits.push(now);
-  hits.set(ip, windowHits);
+  hits.set(id, windowHits);
   return false;
 }
 
@@ -95,7 +97,18 @@ async function finishAnswer(pendingAnswer: PendingAnswer, candidate: { title: st
   if (repeated) return { status: "repeat" as const, song };
 
   const started = Date.now();
-  let verdict = await judgeSong({
+  // One retry for a failed judge call, so a single network hiccup does not
+  // trigger the timeout approval. Only retried while there is time left.
+  const judgeWithRetry = async (input: Parameters<typeof judgeSong>[0]) => {
+    try {
+      return await judgeSong(input);
+    } catch (error) {
+      if (Date.now() - started > 5000) throw error;
+      console.warn("judge_retry", error instanceof Error ? error.message : error);
+      return judgeSong(input);
+    }
+  };
+  let verdict = await judgeWithRetry({
     theme: pendingAnswer.theme,
     definition: pendingAnswer.definition,
     song,
@@ -109,7 +122,7 @@ async function finishAnswer(pendingAnswer: PendingAnswer, candidate: { title: st
 
   if (verdict.verdict === "needs_lyrics" && Date.now() - started < 9000) {
     const lyrics = await lyricsFor(song);
-    verdict = await judgeSong({
+    verdict = await judgeWithRetry({
       theme: pendingAnswer.theme,
       definition: pendingAnswer.definition,
       song,
@@ -180,7 +193,7 @@ app.post("/api/answer", async (request, reply) => {
 
   const deadline = Date.now() + 10_000;
   try {
-    const parsed = await withTimeout(parseUtterance(alternatives, body.theme), 3000);
+    const parsed = await withTimeout(parseUtterance(alternatives, body.theme, 3500), 4000);
     const chain = body.chain ?? [];
     if (!parsed.artist && parsed.candidates.length >= 2) {
       const id = crypto.randomUUID();
@@ -216,11 +229,11 @@ app.post("/api/answer", async (request, reply) => {
     );
     return result;
   } catch (error) {
-    request.log.error(error);
-    const fallbackTitle = alternatives[0];
+    request.log.error({ err: error, stage: "answer" }, "judge_unavailable_timeout_approval");
+    const fallback = splitTitleArtist(alternatives[0]);
     return {
       status: "verdict",
-      song: { title: fallbackTitle, artist: "Okänd artist", lengthMs: null },
+      song: { title: fallback.title || alternatives[0], artist: fallback.artist ?? "Okänd artist", lengthMs: null },
       verdict: {
         verdict: "approved",
         reason: "Domaren hann inte svara, så låten godkändes.",
@@ -261,6 +274,38 @@ app.post("/api/theme/random", async (request) => {
 app.post("/api/theme/validate", async (request) => {
   const body = request.body as { theme?: string };
   return validateTheme(body.theme ?? "");
+});
+
+app.get("/api/voice/config", async () => voiceConfig());
+
+app.post("/api/tts", async (request, reply) => {
+  const body = request.body as { text?: string };
+  if (!body?.text?.trim()) return reply.code(400).send({ error: "missing_text" });
+  try {
+    const audio = await synthesize(body.text);
+    return reply.header("Content-Type", "audio/mpeg").header("Cache-Control", "private, max-age=86400").send(audio);
+  } catch (error) {
+    request.log.warn({ err: error }, "tts_failed");
+    return reply.code(502).send({ error: "tts_failed" });
+  }
+});
+
+app.addContentTypeParser(/^audio\//, { parseAs: "buffer", bodyLimit: 5 * 1024 * 1024 }, (_request, body, done) => {
+  done(null, body);
+});
+
+app.post("/api/stt", async (request, reply) => {
+  if (rateLimited(request.ip, "stt", 40)) return reply.code(429).send({ error: "rate_limited" });
+  const audio = request.body as Buffer;
+  if (!Buffer.isBuffer(audio) || audio.length < 1000) return { text: "" };
+  try {
+    const mime = String(request.headers["content-type"] ?? "audio/webm").split(";")[0];
+    const text = await transcribe(audio, mime);
+    return { text };
+  } catch (error) {
+    request.log.warn({ err: error }, "stt_failed");
+    return reply.code(502).send({ error: "stt_failed" });
+  }
 });
 
 app.get("/api/stats", async () => readStats());

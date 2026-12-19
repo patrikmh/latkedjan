@@ -1,4 +1,5 @@
 import type { SoundName } from "../shared/types.ts";
+import { cloudSpeak, cloudTts, stopCloudSpeech } from "./voice.ts";
 
 let ctx: AudioContext | null = null;
 let effectsVolume = 0.7;
@@ -81,7 +82,12 @@ export function playSound(name: SoundName): void {
   }
 }
 
-export function speak(text: string): Promise<void> {
+export async function speak(text: string): Promise<void> {
+  if (cloudTts() && (await cloudSpeak(text, voiceVolume))) return;
+  return browserSpeak(text);
+}
+
+function browserSpeak(text: string): Promise<void> {
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window)) {
       resolve();
@@ -105,5 +111,6 @@ export function speak(text: string): Promise<void> {
 }
 
 export function cancelSpeech(): void {
+  stopCloudSpeech();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
