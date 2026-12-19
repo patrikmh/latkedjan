@@ -23,3 +23,12 @@ export function normalizeArtist(artist: string): string {
 export function songKey(title: string, artist: string): string {
   return `${normalizeTitle(title)}|${normalizeArtist(artist)}`;
 }
+
+/** Splits "Titel - Artist" or "Titel med/av/by Artist" into its parts. */
+export function splitTitleArtist(text: string): { title: string; artist: string | null } {
+  const match =
+    text.match(/^(.*?)\s+[-–—]\s+(.+)$/) ?? text.match(/^(.*?)(?:\s+(?:med|av|by)\s+)(.+)$/i);
+  const title = (match?.[1] ?? text).replace(/["“”]/g, "").trim();
+  const artist = match?.[2]?.trim() || null;
+  return { title, artist };
+}
