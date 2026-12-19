@@ -49,6 +49,8 @@ export interface RecordEntry {
 export interface ThemeChoice {
   name: string;
   definition: string;
+  /** A few words for the screen; the full definition is for the judge. */
+  short?: string;
 }
 
 export interface GameConfig {

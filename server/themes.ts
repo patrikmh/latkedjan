@@ -13,6 +13,7 @@ type Level = "latt" | "medel" | "svar";
 export interface ThemeCandidate {
   theme: string;
   definition: string;
+  short: string;
   kind: string;
   difficulty: Level;
 }
@@ -82,7 +83,8 @@ Ett bra tema:
 - är roligt, lite oväntat och ger samtal i bilen, men är rättvist och går att döma tydligt;
 - har hundratals kända låtar som passar, svenska och internationella, gamla och nya;
 - heter 1 till 4 ord på svenska, med stor bokstav först och utan citattecken;
-- har en definition på en mening som säger vad som räknas och vad som inte räknas.
+- har en definition på en mening som säger vad som räknas och vad som inte räknas (för domaren);
+- har en kort skärmtext på högst 7 ord som säger vad som räknas, utan undantag, till exempel "Namn på trädslag, som ek och björk".
 
 Undvik:
 - allt som liknar ett tema i listan playedThemes, även med andra ord, i singular eller plural eller som en smalare eller bredare variant;
@@ -115,10 +117,11 @@ export async function randomTheme(
               items: {
                 type: "object",
                 additionalProperties: false,
-                required: ["theme", "definition", "kind", "difficulty"],
+                required: ["theme", "definition", "short", "kind", "difficulty"],
                 properties: {
                   theme: { type: "string" },
                   definition: { type: "string" },
+                  short: { type: "string" },
                   kind: { type: "string", enum: KINDS },
                   difficulty: { type: "string", enum: ["latt", "medel", "svar"] },
                 },
@@ -136,7 +139,7 @@ export async function randomTheme(
       }),
     });
     const chosen = chooseCandidate(result.candidates ?? [], avoid);
-    if (chosen) return { ...chosen, theme: chosen.theme.trim(), definition: chosen.definition.trim() };
+    if (chosen) return { ...chosen, theme: chosen.theme.trim(), definition: chosen.definition.trim(), short: chosen.short.trim() };
     // Every candidate had been played: ask again with them added to the list.
     avoid.unshift(...(result.candidates ?? []).map((candidate) => ({ theme: candidate.theme, kind: candidate.kind })));
   }
@@ -149,12 +152,14 @@ export async function validateTheme(theme: string) {
     return {
       playable: narrow ? "for_smalt" : "medel",
       definition: `Låtar som tydligt handlar om eller nämner ${theme}.`,
+      short: `Låtar om eller med ${theme}`,
       warning: narrow,
     };
   }
   const result = await openaiJson<{
     playable: "latt" | "medel" | "svart" | "for_smalt" | "luddigt";
     definition: string;
+    short: string;
   }>({
     model: themeModel(),
     timeoutMs: 8000,
@@ -163,15 +168,16 @@ export async function validateTheme(theme: string) {
       schema: {
         type: "object",
         additionalProperties: false,
-        required: ["playable", "definition"],
+        required: ["playable", "definition", "short"],
         properties: {
           playable: { type: "string", enum: ["latt", "medel", "svart", "for_smalt", "luddigt"] },
           definition: { type: "string" },
+          short: { type: "string" },
         },
       },
     },
     system:
-      "Bedöm om ett eget tema går att spela i Låtkedjan, ett spel där två spelare turas om att säga låtar som passar ett tema. Skriv en definition på en mening som säger vad som räknas och vad som inte räknas.",
+      "Bedöm om ett eget tema går att spela i Låtkedjan, ett spel där två spelare turas om att säga låtar som passar ett tema. Skriv en definition på en mening som säger vad som räknas och vad som inte räknas, och en kort skärmtext på högst 7 ord.",
     user: JSON.stringify({ theme }),
   });
   return {

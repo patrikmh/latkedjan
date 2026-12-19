@@ -306,7 +306,7 @@ app.post("/api/theme/random", async (request, reply) => {
     const theme = await randomTheme(body.difficulty ?? "blandat", readThemeHistory());
     rememberTheme(theme.theme);
     recordThemeHistory(themeKey(theme.theme), theme.theme, theme.definition, theme.kind);
-    return { theme: theme.theme, definition: theme.definition, difficulty: theme.difficulty, category: theme.kind };
+    return { theme: theme.theme, definition: theme.definition, short: theme.short, difficulty: theme.difficulty, category: theme.kind };
   } catch (error) {
     request.log.warn({ err: error }, "theme_random");
     return reply.code(503).send({ error: "theme_unavailable" });

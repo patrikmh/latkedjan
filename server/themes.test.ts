@@ -4,6 +4,7 @@ import { chooseCandidate, themeKey, type ThemeCandidate } from "./themes.ts";
 const candidate = (theme: string, kind = "a"): ThemeCandidate => ({
   theme,
   definition: `Låtar om ${theme}.`,
+  short: theme,
   kind,
   difficulty: "medel",
 });

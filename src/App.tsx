@@ -62,6 +62,13 @@ function songKeyOf(song: { title: string; artist: string }): string {
   return `${song.title}|${song.artist}`.toLowerCase();
 }
 
+/** The few words on screen: the short text, or the definition up to its first exception. */
+function screenDefinition(theme: { definition: string; short?: string }): string {
+  if (theme.short?.trim()) return theme.short.trim();
+  const first = theme.definition.split(/;|, men |\. | – | - /)[0].trim().replace(/[.,]$/, "");
+  return first.length > 70 ? `${first.slice(0, 68).replace(/\s+\S*$/, "")}…` : first;
+}
+
 /** "Patrik" → "Patriks", "Klaus" → "Klaus". */
 function possessive(name: string): string {
   return /[sxz]$/i.test(name.trim()) ? name.trim() : `${name.trim()}s`;
@@ -78,6 +85,7 @@ interface AnswerResponse {
 interface ThemeResponse {
   theme: string;
   definition: string;
+  short?: string;
   warning?: boolean;
   playable?: string;
 }
@@ -648,7 +656,7 @@ function Game() {
       rememberPlayedTheme(theme.theme);
       dispatch({
         type: "THEME_READY",
-        theme: { name: theme.theme, definition: theme.definition },
+        theme: { name: theme.theme, definition: theme.definition, short: theme.short },
         now: Date.now(),
       });
     } catch (error) {
@@ -671,7 +679,7 @@ function Game() {
     rememberPlayedTheme(theme);
     dispatch({
       type: "THEME_READY",
-      theme: { name: theme, definition: checked.definition },
+      theme: { name: theme, definition: checked.definition, short: checked.short },
       now: Date.now(),
     });
   }
@@ -1085,10 +1093,10 @@ function Game() {
       >
         <header className="marquee">
           <Plate size="small" />
-          <div className="marquee-theme">
-            <h1 className="theme-name">{state.theme?.name ?? "Låtkedjan"}</h1>
+          <div className="marquee-theme" key={state.theme?.name ?? ""}>
+            <h1 className={`theme-name ${(state.theme?.name.length ?? 0) > 22 ? "long" : ""}`}>{state.theme?.name ?? "Låtkedjan"}</h1>
+            {state.theme ? <p className="theme-definition">{screenDefinition(state.theme)}</p> : null}
           </div>
-          <p className="theme-definition">{state.theme?.definition}</p>
           <dl className="meters">
             <div className="meter">
               <dt>Liv</dt>
