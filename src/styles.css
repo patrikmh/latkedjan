@@ -3759,3 +3759,33 @@ main.screen.game[data-event="bad"] .turn { animation: jolt 0.45s ease-out both; 
   main.screen.game .console .play-cue { font-size: 19px; }
   main.screen.game .window-cue { font-size: 24px !important; }
 }
+
+/* =====================================================================
+   v8 · Details
+   ===================================================================== */
+/* whose answer the verdict was, now that the turn has already passed on */
+main.screen.game .console .strip.current .strip-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font: 600 15px/1.2 "LK Sans", system-ui, sans-serif;
+  color: var(--ink-muted);
+}
+main.screen.game .console .strip.current .strip-owner::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--owner); box-shadow: 0 0 6px var(--owner); }
+/* an empty placeholder strip says nothing: leave it out */
+main.screen.game .console .strip.current.empty { display: none; }
+/* m:ss needs a touch less size in the gauge */
+main.screen.game .turn .timer-value { font-size: 24px !important; letter-spacing: -0.03em; }
+@media (max-width: 1100px) { main.screen.game .turn .timer-value { font-size: 21px !important; } }
+
+/* the trip summary fits the half screen: players side by side, songs below */
+@media (max-width: 1100px) {
+  .screen.menu .card { gap: 12px; padding: 20px 24px; }
+  .screen.menu .summary-players { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .screen.menu .summary-player { padding: 12px 14px; }
+  .screen.menu .summary-player h2 { font-size: 26px; margin-bottom: 4px; }
+  .screen.menu .summary-player dd { font-size: 30px; }
+  .screen.menu .card-title { font-size: 34px; }
+  .screen.menu .trip-songs { max-height: 120px; overflow: hidden; }
+}

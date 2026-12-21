@@ -319,7 +319,7 @@ export function Timer({
             <i />
           </span>
         ) : (
-          seconds
+          `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
         )}
       </span>
     </div>
