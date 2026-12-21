@@ -47,14 +47,15 @@ export async function cloudSpeak(text: string, volume: number): Promise<boolean>
     const audio = new Audio(url);
     audio.volume = volume;
     current = audio;
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-      audio.onpause = () => resolve();
-      void audio.play().catch(() => resolve());
+    // If the browser refuses to play, say so, so the browser voice can take over.
+    const played = await new Promise<boolean>((resolve) => {
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      audio.onpause = () => resolve(true);
+      void audio.play().catch(() => resolve(false));
     });
     if (current === audio) current = null;
-    return true;
+    return played;
   } catch {
     return false;
   }

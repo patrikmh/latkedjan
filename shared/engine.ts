@@ -161,18 +161,18 @@ function loseLife(
   armClock(state, clockMs, now, true);
 
   if (reason === "timeout") {
-    state.caption = `Tiden är ute. ${nameOf(state)}, din tur.`;
+    state.caption = `Tiden är ute. ${nameOf(state)}.`;
     effects.push({ type: "sound", name: "buzzer" });
     effects.push({
       type: "speak",
-      text: `Tiden är ute. ${nameOf(state)}, din tur.`,
+      text: `Tiden är ute. ${nameOf(state)}.`,
     });
   } else if (reason === "repeat") {
-    state.caption = `Redan spelad! ${nameOf(state)}, din tur.`;
+    state.caption = `Redan spelad. ${nameOf(state)}.`;
     effects.push({ type: "sound", name: "rejected" });
     effects.push({
       type: "speak",
-      text: `Redan spelad! ${nameOf(state)}, din tur.`,
+      text: `Redan spelad. ${nameOf(state)}.`,
     });
   }
   if (state.lives === 1) {
@@ -522,9 +522,9 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       const nextName = nameOf(state, other(state.currentPlayer));
       loseLife(state, config, event.now, "rejected", effects);
       if (state.lives > 0) {
-        state.caption = `Nej. ${reason} ${nextName}, din tur.`;
+        state.caption = `Nej. ${reason} ${nextName}.`;
         effects.push({ type: "sound", name: "rejected" });
-        effects.push({ type: "speak", text: `Nej. ${reason} ${nextName}, din tur.` });
+        effects.push({ type: "speak", text: `Nej. ${reason} ${nextName}.` });
       }
       return { state, effects };
     }
@@ -584,7 +584,7 @@ function approveSong(
   effects.push({ type: "sound", name: "approved" });
   effects.push({
     type: "speak",
-    text: `Ja! ${short}. Spela ${song.title}.`,
+    text: `Ja! ${short}.`,
   });
   if (star) {
     effects.push({ type: "sound", name: "star" });

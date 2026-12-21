@@ -93,19 +93,23 @@ function browserSpeak(text: string): Promise<void> {
       resolve();
       return;
     }
+    // Voices load late in some browsers (the car's among them): speak anyway, in Swedish if there is
+    // a Swedish voice, otherwise with the default voice told the text is Swedish.
     const voices = window.speechSynthesis.getVoices();
     const swedish = voices.find((voice) => voice.lang.toLowerCase().startsWith("sv"));
-    if (!swedish) {
-      resolve();
-      return;
-    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = swedish;
-    utterance.lang = swedish.lang;
+    if (swedish) utterance.voice = swedish;
+    utterance.lang = swedish?.lang ?? "sv-SE";
     utterance.volume = voiceVolume;
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
+    const done = () => {
+      window.clearTimeout(guard);
+      resolve();
+    };
+    // Never let a silent engine hold the game up.
+    const guard = window.setTimeout(done, 1500 + text.length * 90);
+    utterance.onend = done;
+    utterance.onerror = done;
     window.speechSynthesis.speak(utterance);
   });
 }
