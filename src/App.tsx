@@ -1138,12 +1138,16 @@ function Game() {
               <dd className="stars">★ {state.starsEarned}</dd>
             </div>
           </dl>
+          <button className="gear" onClick={openSettings} aria-label="Inställningar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.7-1.7-.4a6.9 6.9 0 0 1-.6 1.5l1 1.4-1.6 1.6-1.4-1a6.9 6.9 0 0 1-1.5.6l-.4 1.7h-2.2l-.4-1.7a6.9 6.9 0 0 1-1.5-.6l-1.4 1-1.6-1.6 1-1.4a6.9 6.9 0 0 1-.6-1.5l-1.7-.4v-2.2l1.7-.4c.1-.5.3-1 .6-1.5l-1-1.4 1.6-1.6 1.4 1c.5-.3 1-.5 1.5-.6l.4-1.7h2.2l.4 1.7c.5.1 1 .3 1.5.6l1.4-1 1.6 1.6-1 1.4c.3.5.5 1 .6 1.5l1.7.4v2.2Z" />
+            </svg>
+          </button>
         </header>
 
         <section className="floor">
           <div className="window" ref={setStageSlot}>
             <div className="glass" aria-hidden="true" />
-            {state.clockDurationMs > 0 ? <Timer seconds={seconds} ratio={clockRatio} warn={warn} judging={judging} /> : null}
             {notice ? (
               <p className="notice window-notice" role="status" key={notice}>
                 {notice}
@@ -1162,11 +1166,14 @@ function Game() {
 
           <aside className="console">
             <div className="turn">
-              <p className="turn-label header-card" key={turnLabel(state.phase)}>{turnLabel(state.phase)}</p>
-              <p className="turn-name" key={state.currentPlayer}>
-                <span className="sr-only">{state.players[state.currentPlayer]}</span>
-                <NeonWord text={state.players[state.currentPlayer] ?? ""} seed={seedOf(state.players[state.currentPlayer] ?? "")} />
-              </p>
+              <div className="turn-who">
+                <p className="turn-label header-card" key={turnLabel(state.phase)}>{turnLabel(state.phase)}</p>
+                <p className="turn-name" key={state.currentPlayer}>
+                  <span className="sr-only">{state.players[state.currentPlayer]}</span>
+                  <NeonWord text={state.players[state.currentPlayer] ?? ""} seed={seedOf(state.players[state.currentPlayer] ?? "")} />
+                </p>
+              </div>
+              {state.clockDurationMs > 0 ? <Timer seconds={seconds} ratio={clockRatio} warn={warn} judging={judging} /> : null}
             </div>
             <div className="console-body">
             {caption ? <p className="instruction">{caption}</p> : null}
@@ -1262,11 +1269,6 @@ function Game() {
             </p>
           ) : null}
           <StripRack songs={state.chainSongs} />
-          <button className="gear" onClick={openSettings} aria-label="Inställningar">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.7-1.7-.4a6.9 6.9 0 0 1-.6 1.5l1 1.4-1.6 1.6-1.4-1a6.9 6.9 0 0 1-1.5.6l-.4 1.7h-2.2l-.4-1.7a6.9 6.9 0 0 1-1.5-.6l-1.4 1-1.6-1.6 1-1.4a6.9 6.9 0 0 1-.6-1.5l-1.7-.4v-2.2l1.7-.4c.1-.5.3-1 .6-1.5l-1-1.4 1.6-1.6 1.4 1c.5-.3 1-.5 1.5-.6l.4-1.7h2.2l.4 1.7c.5.1 1 .3 1.5.6l1.4-1 1.6 1.6-1 1.4c.3.5.5 1 .6 1.5l1.7.4v2.2Z" />
-            </svg>
-          </button>
         </footer>
       </main>
     );

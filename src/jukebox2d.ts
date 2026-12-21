@@ -24,19 +24,20 @@ export interface Jukebox {
 }
 
 const SLOTS = 40;
-const CYAN = "#3fe3ff";
+const CYAN = "#ffe9c7"; // warm white glints (the name stays for the old call sites)
 const AMBER = "#ffb547";
 const RED = "#ff3b55";
 const GOLD = "#ffd76b";
 
 // Label colours for the records in the library: neon-era paper colours.
+/** Record labels in the colours of real fifties and sixties pressings. */
 const LABELS = [
-  { paper: "#ff4fa3", ink: "#1a0710" },
-  { paper: "#3fe3ff", ink: "#04161c" },
-  { paper: "#ffb547", ink: "#1c1003" },
-  { paper: "#f2efe8", ink: "#15171a" },
-  { paper: "#9a7bff", ink: "#0e0820" },
-  { paper: "#7dffb0", ink: "#04160c" },
+  { paper: "#b8292f", ink: "#fbeee0" },
+  { paper: "#efe2c4", ink: "#2a1d14" },
+  { paper: "#e3a33b", ink: "#24160a" },
+  { paper: "#1f2433", ink: "#e9dcc4" },
+  { paper: "#7b2140", ink: "#f6e6d6" },
+  { paper: "#2f4a3a", ink: "#efe4cf" },
 ];
 
 const ease = {
@@ -169,11 +170,15 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
   function computeLayout(): Layout {
     const w = width;
     const h = height;
-    const shelfH = Math.min(h * 0.24, 150);
-    const shelfTop = h - shelfH - Math.max(14, h * 0.06);
-    const R = Math.max(40, Math.min((shelfTop - h * 0.08) * 0.46, w * 0.2));
+    // A very low window has no room for the rack: just the platter, centred.
+    const mini = h < 150;
+    const shelfH = mini ? 0 : Math.min(h * 0.17, 92);
+    const shelfTop = mini ? h + 40 : h - shelfH - Math.max(18, h * 0.05);
+    const R = mini
+      ? Math.max(22, Math.min(h * 0.36, w * 0.2))
+      : Math.max(40, Math.min((shelfTop - h * 0.08) * 0.46, w * 0.2));
     const cx = w * 0.5;
-    const cy = h * 0.06 + R * 1.08;
+    const cy = mini ? h / 2 : h * 0.04 + (shelfTop - h * 0.04) / 2;
     const shelfX = w * 0.07;
     const shelfW = w * 0.86;
     return {
@@ -222,9 +227,16 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
   function drawBackground() {
     const { w, h, cx, cy, R } = layout;
     const g = ctx!.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#0b0d12");
-    g.addColorStop(1, "#06070a");
+    g.addColorStop(0, "#17121a");
+    g.addColorStop(0.6, "#0f0c11");
+    g.addColorStop(1, "#09070a");
     ctx!.fillStyle = g;
+    ctx!.fillRect(0, 0, w, h);
+    // Warm light falling from the marquee above.
+    const top = ctx!.createRadialGradient(cx, -h * 0.2, 0, cx, -h * 0.2, Math.max(w, h) * 0.8);
+    top.addColorStop(0, "rgba(255, 180, 100, 0.10)");
+    top.addColorStop(1, "rgba(255, 180, 100, 0)");
+    ctx!.fillStyle = top;
     ctx!.fillRect(0, 0, w, h);
     // A soft pool of the player's colour behind the platter.
     const halo = ctx!.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.6);
@@ -256,19 +268,22 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     leftSpeakerX = null;
     const bump = beat();
     const color = ringColor();
-    const top = Math.max(h * 0.2, 120);
-    const bottom = shelfTop - Math.max(18, h * 0.04);
+    const { cy } = layout;
+    const top = Math.max(h * 0.08, cy - R * 0.98);
+    const bottom = Math.min(shelfTop - Math.max(14, h * 0.035), cy + R * 1.1);
     const height = bottom - top;
     if (height < R * 0.9) return;
     const sides = [
-      { from: Math.max(24, w * 0.035), to: cx - R * 1.28 },
+      { from: Math.max(24, w * 0.035), to: cx - R * 1.36 },
       { from: pivotX + R * 0.3, to: w - Math.max(24, w * 0.035) },
     ];
     sides.forEach((side, index) => {
       const space = side.to - side.from;
-      const width = Math.min(space * 0.62, R * 0.5, height * 0.42);
+      const width = Math.min(space * 0.62, R * 0.46, height * 0.4);
       if (width < R * 0.3) return;
-      const midX = side.from + space / 2;
+      // Close to the platter and mirrored around it, unless the side is too narrow.
+      const ideal = index === 0 ? cx - R * 2.35 : cx + R * 2.35;
+      const midX = Math.max(side.from + width * 0.6, Math.min(side.to - width * 0.6, ideal));
       const x = midX - width / 2;
       if (index === 0) leftSpeakerX = midX;
       // A slow, uneven breath in the heater, so the two valves never glow alike.
@@ -831,80 +846,89 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
 
   function drawShelf() {
     const { shelfX, shelfW, shelfTop, shelfH, pitch } = layout;
+    if (shelfH < 8) return;
     const sw = spineW();
-    // Shelf body.
-    ctx!.fillStyle = "#0c0e12";
-    ctx!.fillRect(shelfX - 10, shelfTop - 6, shelfW + 20, shelfH + 12);
-    // Spines.
+    // The rack: a dark recess the records stand in.
+    const recess = ctx!.createLinearGradient(0, shelfTop - 10, 0, shelfTop + shelfH);
+    recess.addColorStop(0, "rgba(0,0,0,0)");
+    recess.addColorStop(0.35, "rgba(0,0,0,0.38)");
+    recess.addColorStop(1, "rgba(0,0,0,0.6)");
+    ctx!.fillStyle = recess;
+    ctx!.beginPath();
+    ctx!.roundRect(shelfX - 14, shelfTop - 10, shelfW + 28, shelfH + 14, 8);
+    ctx!.fill();
     for (let i = 0; i < SLOTS; i += 1) {
       if (current?.slot === i || flight?.slot === i) continue;
       const lift = slotLift[i];
       const x = slotX(i) - sw / 2;
       const y = shelfTop - lift * shelfH;
       const near = Math.max(0, 1 - Math.abs(carriage - i) / 1.6) * carriageGlow;
-      const played = playedSlots.has(i) ? 0.5 + 0.12 * Math.sin(clock * 2 + i) : 0;
+      const played = playedSlots.has(i) ? 0.5 : 0;
       const light = Math.min(1, Math.max(near, slotLight[i], played, waveLight(i)));
-      const label = LABELS[i % LABELS.length];
-      const sleeve = ctx!.createLinearGradient(0, y, 0, y + shelfH);
-      sleeve.addColorStop(0, mix("#262a33", "#3a404c", light));
-      sleeve.addColorStop(1, mix("#14161b", "#232832", light));
+      // A record in its sleeve, seen edge-on: lacquer black with a sheen down the left side.
+      const sleeve = ctx!.createLinearGradient(x, 0, x + sw, 0);
+      sleeve.addColorStop(0, mix("#2b2430", "#54474f", light));
+      sleeve.addColorStop(0.4, mix("#17131a", "#2d2529", light));
+      sleeve.addColorStop(1, "#0a080b");
       ctx!.fillStyle = sleeve;
-      ctx!.fillRect(x, y, sw, shelfH);
+      ctx!.beginPath();
+      ctx!.roundRect(x, y, sw, shelfH, Math.min(3, sw * 0.2));
+      ctx!.fill();
+      // The title tab at the top: a whisper of cream, warm and lit once the record has played.
+      const tabY = y + shelfH * 0.14;
+      const tabH = Math.max(3, shelfH * 0.1);
       ctx!.save();
       if (light > 0.3) {
-        ctx!.shadowColor = label.paper;
-        ctx!.shadowBlur = 16 * light;
+        ctx!.shadowColor = "rgba(255, 190, 110, 0.9)";
+        ctx!.shadowBlur = 14 * light;
       }
-      ctx!.fillStyle = light > 0.05 ? rgba(label.paper, 0.15 + 0.85 * light) : "rgba(255,255,255,0.07)";
-      ctx!.fillRect(x, y + shelfH * 0.3, sw, shelfH * 0.22);
+      ctx!.fillStyle = light > 0.05 ? rgba("#ffd9a0", 0.12 + 0.8 * light) : "rgba(255, 240, 220, 0.07)";
+      ctx!.fillRect(x + 1, tabY, sw - 2, tabH);
       ctx!.restore();
       const wl = waveLight(i);
       if (wave && wl > 0.04) {
         ctx!.save();
         ctx!.globalCompositeOperation = "lighter";
-        ctx!.shadowColor = wave.color;
-        ctx!.shadowBlur = 22 * wl;
-        ctx!.fillStyle = rgba(wave.color, 0.55 * wl);
+        ctx!.fillStyle = rgba(wave.color, 0.32 * wl);
         ctx!.fillRect(x, y, sw, shelfH);
         ctx!.restore();
       }
-      ctx!.fillStyle = "rgba(255,255,255,0.18)";
-      ctx!.fillRect(x, y, sw, 1.5);
-      ctx!.fillStyle = "rgba(255,255,255,0.07)";
-      ctx!.fillRect(x, y, 1, shelfH);
     }
-    const spill = ctx!.createLinearGradient(0, shelfTop + shelfH, 0, shelfTop);
-    spill.addColorStop(0, "rgba(63,227,255,0.1)");
-    spill.addColorStop(1, "rgba(63,227,255,0)");
+    // A chrome rail across the front hides the foot of the records.
+    const railY = shelfTop + shelfH - 5;
+    const railH = Math.max(7, Math.min(11, shelfH * 0.13));
+    const rail = ctx!.createLinearGradient(0, railY, 0, railY + railH);
+    rail.addColorStop(0, "#f1f3f6");
+    rail.addColorStop(0.35, "#8e959f");
+    rail.addColorStop(0.62, "#2c3036");
+    rail.addColorStop(1, "#5d636c");
+    ctx!.fillStyle = rail;
+    ctx!.beginPath();
+    ctx!.roundRect(shelfX - 14, railY, shelfW + 28, railH, railH / 2);
+    ctx!.fill();
+    // The player's colour, caught as a thin reflection in the rail.
     ctx!.save();
-    ctx!.globalCompositeOperation = "lighter";
-    ctx!.fillStyle = spill;
-    ctx!.fillRect(shelfX - 10, shelfTop, shelfW + 20, shelfH);
+    ctx!.globalAlpha = 0.3 + heat * 0.35;
+    ctx!.fillStyle = ringColor();
+    ctx!.fillRect(shelfX - 6, railY + 1.5, shelfW + 12, 1);
     ctx!.restore();
-    // Front lip hides the lower part of a pulled record, then the neon strip.
-    ctx!.fillStyle = "#0a0b0e";
-    ctx!.fillRect(shelfX - 10, shelfTop + shelfH, shelfW + 20, 8);
-    const stripColor = ringColor();
-    glowStroke(stripColor, 18 + heat * 14, 3, () => {
-      ctx!.moveTo(shelfX - 4, shelfTop + shelfH + 10);
-      ctx!.lineTo(shelfX + shelfW + 4, shelfTop + shelfH + 10);
-    }, 0.85);
-    // Carriage: an amber bracket with a beam up through the library.
+    // The selector: a warm beam up through the rack and a small amber bracket under the rail.
     const cxp = slotX(carriage);
-    const beam = ctx!.createLinearGradient(0, shelfTop - shelfH * 0.6, 0, shelfTop + shelfH);
-    beam.addColorStop(0, "rgba(255,181,71,0)");
-    beam.addColorStop(1, rgba(AMBER, 0.28 * carriageGlow));
+    const beam = ctx!.createLinearGradient(0, shelfTop - shelfH * 0.5, 0, railY);
+    beam.addColorStop(0, "rgba(255, 181, 71, 0)");
+    beam.addColorStop(1, rgba(AMBER, 0.24 * carriageGlow));
     ctx!.save();
     ctx!.globalCompositeOperation = "lighter";
     ctx!.fillStyle = beam;
-    ctx!.fillRect(cxp - pitch * 0.9, shelfTop - shelfH * 0.6, pitch * 1.8, shelfH * 1.6);
+    ctx!.fillRect(cxp - pitch * 0.8, shelfTop - shelfH * 0.5, pitch * 1.6, railY - shelfTop + shelfH * 0.5);
     ctx!.restore();
-    glowStroke(AMBER, 16, 3, () => {
-      ctx!.moveTo(cxp - pitch * 0.8, shelfTop + shelfH + 18);
-      ctx!.lineTo(cxp - pitch * 0.8, shelfTop + shelfH + 24);
-      ctx!.lineTo(cxp + pitch * 0.8, shelfTop + shelfH + 24);
-      ctx!.lineTo(cxp + pitch * 0.8, shelfTop + shelfH + 18);
-    }, 0.4 + 0.6 * carriageGlow);
+    const by = railY + railH + 3;
+    glowStroke(AMBER, 12, 2.5, () => {
+      ctx!.moveTo(cxp - pitch * 0.7, by);
+      ctx!.lineTo(cxp - pitch * 0.7, by + 5);
+      ctx!.lineTo(cxp + pitch * 0.7, by + 5);
+      ctx!.lineTo(cxp + pitch * 0.7, by);
+    }, 0.35 + 0.65 * carriageGlow);
   }
 
   function drawFlight() {

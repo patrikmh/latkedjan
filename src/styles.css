@@ -1294,7 +1294,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   width: 6px;
   border-radius: 3px;
   background: linear-gradient(180deg, var(--neon-pink), var(--neon-amber) 33%, var(--neon-cyan) 66%, var(--neon-pink)) 0 0 / 100% 300% repeat-y;
-  box-shadow: 0 0 10px rgba(255, 79, 163, 0.6), 0 0 28px rgba(63, 227, 255, 0.25);
+  box-shadow: 0 0 10px rgba(255, 79, 163, 0.6), 0 0 28px rgba(255, 181, 71, 0.25);
   opacity: 1;
 }
 .screen.game::before { left: 16px; }
@@ -1321,7 +1321,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(63, 227, 255, 0.35));
+  filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(255, 181, 71, 0.35));
   animation: arch-flow 14s linear infinite;
 }
 
@@ -1338,8 +1338,8 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   letter-spacing: 0.02em;
   color: #fff;
   background: rgba(7, 8, 11, 0.72);
-  box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 24px rgba(63, 227, 255, 0.45), inset 0 0 24px rgba(63, 227, 255, 0.2);
-  text-shadow: 0 0 14px rgba(63, 227, 255, 0.8);
+  box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 24px rgba(255, 181, 71, 0.45), inset 0 0 24px rgba(255, 181, 71, 0.2);
+  text-shadow: 0 0 14px rgba(255, 181, 71, 0.8);
   border-radius: 24px;
 }
 
@@ -1350,7 +1350,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .strip.current.empty,
 .strip.current.listening { background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1); }
 .strip.current.listening { box-shadow: inset 0 0 0 2px var(--player), 0 0 22px color-mix(in srgb, var(--player) 35%, transparent); }
-.strip.entry:focus-within { box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 22px rgba(63, 227, 255, 0.35); }
+.strip.entry:focus-within { box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 22px rgba(255, 181, 71, 0.35); }
 .rack li.newest .strip { box-shadow: 0 0 0 2px var(--neon-amber), 0 0 22px rgba(255, 181, 71, 0.4); }
 .rack-number { color: var(--neon-amber); font-family: "LK Sans", system-ui, sans-serif; font-weight: 600; }
 .gear { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12); color: var(--cream-dim); }
@@ -1360,7 +1360,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   background: linear-gradient(180deg, #0b0c10, #111319) padding-box, linear-gradient(180deg, #2a2e37, #0e1014) border-box;
   border: 2px solid transparent;
   border-radius: 20px;
-  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 0 -6px rgba(63, 227, 255, 0.55), 0 14px 26px -8px rgba(63, 227, 255, 0.45);
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 0 -6px rgba(255, 181, 71, 0.55), 0 14px 26px -8px rgba(255, 181, 71, 0.45);
 }
 .keys .key { box-shadow: inset 0 2px 0 rgba(255, 246, 214, 0.9), inset 0 -4px 0 rgba(120, 72, 18, 0.45), inset 0 0 0 1px rgba(90, 54, 12, 0.35), 0 4px 0 #3a2610, 0 0 26px rgba(255, 181, 71, 0.22), 0 8px 14px rgba(0, 0, 0, 0.55); }
 .keys .key.primary { box-shadow: inset 0 2px 0 rgba(255, 190, 170, 0.6), inset 0 -4px 0 rgba(60, 0, 6, 0.5), 0 4px 0 #3b0509, 0 0 30px rgba(255, 59, 85, 0.35), 0 8px 14px rgba(0, 0, 0, 0.55); }
@@ -1368,7 +1368,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .keys .key.quiet { color: var(--cream); background: linear-gradient(180deg, #23262e, #181a20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1.5px rgba(255, 255, 255, 0.08), 0 3px 0 #08090b; }
 
 /* Menus and cards follow the same night palette. */
-.segment.on { box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 18px rgba(63, 227, 255, 0.3); }
+.segment.on { box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 18px rgba(255, 181, 71, 0.3); }
 .key { background: linear-gradient(180deg, #f6dc8f 0%, #e8bb5c 48%, #c9913a 100%); color: #1d140b; box-shadow: inset 0 2px 0 rgba(255, 246, 214, 0.9), inset 0 -4px 0 rgba(120, 72, 18, 0.45), 0 5px 0 #3a2610, 0 0 24px rgba(255, 181, 71, 0.2), 0 10px 18px rgba(0, 0, 0, 0.5); }
 .key.primary { color: #fff3dc; background: linear-gradient(180deg, #d0402f 0%, #a5121b 55%, #7c0c13 100%); box-shadow: inset 0 2px 0 rgba(255, 190, 170, 0.6), 0 5px 0 #3b0509, 0 0 26px rgba(255, 59, 85, 0.3), 0 10px 18px rgba(0, 0, 0, 0.5); }
 .key.quiet { color: var(--cream); background: linear-gradient(180deg, #23262e, #181a20); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1), 0 3px 0 #08090b; }
@@ -1407,9 +1407,9 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .window[data-flash="bad"]::after { animation: arch-bad 0.9s 0.6s var(--ease) both; }
 .window[data-flash="milestone"]::after { animation: arch-flow 1.2s linear 2, arch-ok 2.2s 1.1s var(--ease) both; }
 @keyframes arch-ok {
-  0% { filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(63, 227, 255, 0.35)); }
+  0% { filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(255, 181, 71, 0.35)); }
   15% { filter: brightness(1.8) drop-shadow(0 0 14px #fff) drop-shadow(0 0 40px var(--player)); }
-  100% { filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(63, 227, 255, 0.35)); }
+  100% { filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)) drop-shadow(0 0 18px rgba(255, 181, 71, 0.35)); }
 }
 @keyframes arch-bad {
   0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 79, 163, 0.8)); }
@@ -1484,7 +1484,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   height: 0.035em;
   border-radius: 1em;
   background: #d9fbff;
-  box-shadow: 0 0 0.06em #fff, 0 0 0.18em var(--neon-cyan), 0 0 0.4em rgba(63, 227, 255, 0.6);
+  box-shadow: 0 0 0.06em #fff, 0 0 0.18em var(--neon-cyan), 0 0 0.4em rgba(255, 181, 71, 0.6);
   transform-origin: left;
   animation: tube-draw 0.9s 1.3s var(--ease) both;
 }
@@ -1505,11 +1505,11 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   transition: box-shadow 0.25s var(--ease);
 }
 .field::placeholder { color: rgba(238, 241, 245, 0.38); }
-.field:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 18px rgba(63, 227, 255, 0.35); }
+.field:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--neon-cyan), 0 0 18px rgba(255, 181, 71, 0.35); }
 .segmented { background: #0b0c10; }
-.segment.on { color: #fff; background: rgba(63, 227, 255, 0.1); }
-.shuffle-window { background: #07080b; box-shadow: inset 0 0 0 1.5px rgba(63, 227, 255, 0.35), inset 0 0 30px rgba(63, 227, 255, 0.08); }
-.shuffle { font-family: "LK Sans", system-ui, sans-serif; font-weight: 600; color: #fff; text-shadow: 0 0 18px rgba(63, 227, 255, 0.5); }
+.segment.on { color: #fff; background: rgba(255, 181, 71, 0.1); }
+.shuffle-window { background: #07080b; box-shadow: inset 0 0 0 1.5px rgba(255, 181, 71, 0.35), inset 0 0 30px rgba(255, 181, 71, 0.08); }
+.shuffle { font-family: "LK Sans", system-ui, sans-serif; font-weight: 600; color: #fff; text-shadow: 0 0 18px rgba(255, 181, 71, 0.5); }
 .howto, .summary-player { background: rgba(255, 255, 255, 0.025); }
 
 /* ===== Notices: a red neon pill under the arch, the chain stays visible ===== */
@@ -1912,7 +1912,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .shuffle-window { min-height: 132px; }
 .shuffle.idle { font-size: 28px; color: var(--cream-dim); text-shadow: none; }
 .shuffle-live { display: grid; justify-items: center; gap: 6px; }
-.shuffle.scramble { font: 600 56px/1 "LK Sans", system-ui, sans-serif; letter-spacing: 0.12em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(63, 227, 255, 0.6); }
+.shuffle.scramble { font: 600 56px/1 "LK Sans", system-ui, sans-serif; letter-spacing: 0.12em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 181, 71, 0.6); }
 .shuffle-note { margin: 0; font-size: 22px; color: var(--neon-cyan); }
 .custom-theme .field { font-size: 30px; min-height: 88px; }
 .custom-theme .key { min-height: 88px; }
@@ -2075,7 +2075,7 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   /* Backlit glass in the player's colour, brightest behind the name. */
   background:
     radial-gradient(ellipse 70% 120% at 18% 0%, color-mix(in srgb, var(--player) 26%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 140% at 100% 100%, rgba(63, 227, 255, 0.10), transparent 70%),
+    radial-gradient(ellipse 60% 140% at 100% 100%, rgba(255, 181, 71, 0.10), transparent 70%),
     linear-gradient(180deg, #1c1f27, #121419);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
@@ -2665,3 +2665,590 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   .keys .key-label .scrawl, .keys .key.quiet .key-label .scrawl { height: 28px; }
 }
 @media (max-width: 1100px) { .screen.game .console .now-playing { display: none; } }
+
+/* =====================================================================
+   v4 · The jukebox front
+   One cabinet, read top to bottom like the real thing: the theme is the lit
+   marquee, the turntable sits in the record window, the selector panel with
+   its keys is below, and tonight's title strips run along the foot.
+   Materials, and nothing else: dark lacquer, chrome trim, incandescent amber,
+   the player's own neon colour, cream title paper.
+   Type: Montserrat only. 800 for what you read at a glance, 600 for labels,
+   500 for running text. Four sizes per screen class.
+   ===================================================================== */
+:root {
+  --ink: #0b090c;
+  --panel: #161217;
+  --panel-2: #1c171d;
+  --line: rgba(255, 240, 220, 0.08);
+  --hairline: rgba(255, 240, 220, 0.09);
+  --walnut: #161217;
+  --walnut-2: #18141a;
+  --walnut-3: #1c171d;
+  --cream: #f3ecdf;
+  --cream-dim: #a2998c;
+  --neon-cyan: #ffb547;
+  --chrome: linear-gradient(180deg, #f3f5f8 0%, #9ba2ac 20%, #2c3036 52%, #5d636c 80%, #c3c8cf 100%);
+}
+body {
+  background:
+    radial-gradient(1400px 620px at 50% -18%, rgba(255, 170, 90, 0.11), transparent 70%),
+    radial-gradient(ellipse 90% 70% at 50% 40%, #151016 0%, #0b090c 72%);
+}
+
+main.screen.game {
+  --warm: #ffb547;
+  --warm-text: #fff3df;
+  --ink-text: #f1eadc;
+  --ink-muted: #a2998c;
+  --hair: rgba(255, 240, 220, 0.08);
+  --size-glance: 42px;   /* theme title */
+  --size-big: 32px;      /* numbers, names */
+  --size-body: 22px;     /* running text */
+  --size-label: 15px;    /* labels */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(120px, 1fr) auto auto;
+  gap: 12px;
+  padding: 14px 20px 12px;
+}
+main.screen.game::before, main.screen.game::after { display: none; }
+main.screen.game .marquee { grid-column: 1; grid-row: 1; }
+main.screen.game .window { grid-column: 1; grid-row: 2; }
+main.screen.game .console { grid-column: 1; grid-row: 3; }
+main.screen.game .rack-bar { grid-column: 1; grid-row: 4; }
+
+/* ---------- header: logo · marquee · meters · settings ---------- */
+main.screen.game .marquee {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto;
+  align-items: center;
+  gap: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+main.screen.game .marquee > .neon-sign { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+main.screen.game .marquee .marquee-theme { grid-column: 2; grid-row: 1; }
+main.screen.game .marquee .meters { grid-column: 3; grid-row: 1; align-self: center; }
+main.screen.game .marquee .gear { grid-column: 4; grid-row: 1; }
+
+/* The marquee: warm glass lit from behind, a slow colour cylinder turning inside, chrome trim. */
+main.screen.game .marquee-theme.theme-glass {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 28px 14px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0) 42%) padding-box,
+    radial-gradient(120% 150% at 50% 140%, color-mix(in srgb, var(--player) 40%, transparent), transparent 62%) padding-box,
+    radial-gradient(90% 140% at 50% -40%, rgba(255, 196, 120, 0.32), transparent 66%) padding-box,
+    linear-gradient(180deg, #2c2026 0%, #1b1419 58%, #130e12 100%) padding-box,
+    var(--chrome) border-box;
+  box-shadow:
+    0 0 0 1px #070608,
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    0 0 46px color-mix(in srgb, var(--player) 16%, transparent),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.42);
+  transform: none;
+}
+main.screen.game .marquee-theme.theme-glass::before { display: none; }
+main.screen.game .marquee-theme.theme-glass::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: -60%;
+  bottom: -60%;
+  left: -12%;
+  right: -12%;
+  width: auto;
+  border-radius: 0;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--player) 38%, transparent), transparent) 8% 60% / 40% 80% no-repeat,
+    radial-gradient(closest-side, rgba(255, 168, 70, 0.30), transparent) 88% 45% / 36% 74% no-repeat;
+  filter: blur(12px);
+  animation: colour-cylinder 18s ease-in-out infinite alternate;
+}
+@keyframes colour-cylinder { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+main.screen.game .theme-glass .theme-name {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font: 800 var(--size-glance)/1.04 "LK Sans", system-ui, sans-serif;
+  letter-spacing: -0.018em;
+  color: #fff6e8;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 0 24px rgba(255, 186, 110, 0.38);
+  text-wrap: balance;
+}
+main.screen.game .theme-glass .theme-name.s { font-size: calc(var(--size-glance) * 0.82); }
+main.screen.game .theme-glass .theme-name.xs { font-size: calc(var(--size-glance) * 0.68); }
+main.screen.game .theme-glass .theme-definition {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font: 500 18px/1.25 "LK Sans", system-ui, sans-serif;
+  color: rgba(255, 236, 212, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Meters: bulbs for lives, numbers in small counter windows. */
+main.screen.game .meters { display: flex; align-items: flex-end; gap: 16px; margin: 0; }
+main.screen.game .meter { display: grid; justify-items: center; gap: 5px; }
+main.screen.game .meter dt {
+  font: 600 var(--size-label)/1 "LK Sans", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--ink-muted);
+}
+main.screen.game .meter dd { margin: 0; min-height: 0; height: 52px; display: flex; align-items: center; }
+main.screen.game .meter:not(:first-child) dd {
+  padding: 0 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #08070a, #141015);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 240, 220, 0.07), 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+main.screen.game .counter,
+main.screen.game .meter .stars {
+  font: 800 var(--size-big)/1 "LK Sans", system-ui, sans-serif !important;
+  letter-spacing: -0.01em;
+  color: var(--warm-text);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+main.screen.game .meter .stars, main.screen.game .meter .stars * { color: var(--warm) !important; text-shadow: 0 0 12px rgba(255, 181, 71, 0.4) !important; }
+main.screen.game .lamps { gap: 3px; }
+main.screen.game .lamp { width: 30px; height: 46px; }
+
+main.screen.game .marquee .gear {
+  width: 88px;
+  height: 88px;
+  margin: -10px -8px -10px 0;
+  border-radius: 50%;
+  color: var(--ink-muted);
+  background: radial-gradient(circle, #231c23 0 34%, transparent 35%);
+  box-shadow: none;
+}
+main.screen.game .marquee .gear svg { width: 30px; height: 30px; }
+main.screen.game .marquee .gear::before {
+  content: "";
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: linear-gradient(180deg, #221b22, #141015) padding-box, var(--chrome) border-box;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: -1;
+}
+main.screen.game .marquee .gear { position: relative; isolation: isolate; }
+
+/* ---------- the record window ---------- */
+main.screen.game .window { background: transparent; min-height: 0; }
+main.screen.game .glass {
+  background: none;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55), inset 0 14px 28px rgba(0, 0, 0, 0.5);
+}
+main.screen.game .window::after {
+  border: 3px solid transparent;
+  background: var(--chrome) border-box;
+  background-size: auto;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+  animation: none;
+}
+main.screen.game .window[data-flash="ok"]::after { animation: bezel-ok 1.6s 1.1s var(--ease) both; }
+main.screen.game .window[data-flash="milestone"]::after { animation: bezel-ok 2.4s 1.1s var(--ease) both; }
+main.screen.game .window[data-flash="bad"]::after { animation: bezel-bad 1s 0.6s var(--ease) both; }
+@keyframes bezel-ok {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+  18% { filter: brightness(1.5) drop-shadow(0 0 6px var(--player)) drop-shadow(0 0 22px var(--player)); }
+}
+@keyframes bezel-bad {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+  20%, 60% { filter: drop-shadow(0 0 6px #ff5a5a) drop-shadow(0 0 20px #ff5a5a); }
+  40% { filter: drop-shadow(0 0 2px #ff5a5a); }
+}
+main.screen.game .window-cue {
+  position: absolute;
+  top: auto;
+  bottom: 22px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(78%, 980px);
+  margin: 0;
+  padding: 9px 24px 10px;
+  border-radius: 999px;
+  font: 700 26px/1.2 "LK Sans", system-ui, sans-serif !important;
+  color: var(--warm-text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(14, 10, 15, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.12), 0 10px 26px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+}
+main.screen.game .window-cue.turn-cue { display: none; }
+main.screen.game .window-notice {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(78%, 980px);
+  padding: 10px 22px;
+  border-radius: 16px;
+  font: 600 22px/1.25 "LK Sans", system-ui, sans-serif;
+  color: var(--warm-text);
+  text-align: center;
+  background: rgba(14, 10, 15, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+main.screen.game .pause-plate { background: rgba(10, 8, 11, 0.55); }
+main.screen.game .pause-plate span {
+  padding: 14px 44px 16px;
+  border-radius: 20px;
+  font: 800 72px/1 "LK Sans", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--warm-text);
+  background: rgba(14, 10, 15, 0.82);
+  box-shadow: inset 0 0 0 2px var(--warm), 0 0 34px rgba(255, 181, 71, 0.3);
+  text-shadow: 0 0 18px rgba(255, 181, 71, 0.45);
+}
+
+/* ---------- the selector panel: who and how long on the left, the keys on the right ---------- */
+main.screen.game .console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px 20px;
+  min-height: 0;
+  padding: 14px 14px 14px 22px;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #1e181f 0%, #151116 55%, #0f0c10 100%) padding-box,
+    var(--chrome) border-box !important;
+  box-shadow: 0 0 0 1px #070608, 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -18px 30px rgba(0, 0, 0, 0.35) !important;
+}
+main.screen.game .console::before, main.screen.game .console::after { display: none; }
+main.screen.game .console > * { position: relative; z-index: auto; }
+main.screen.game .turn {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+main.screen.game .turn-who { display: grid; gap: 4px; min-width: 0; }
+main.screen.game .turn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font: 600 var(--size-label)/1.2 "LK Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.01em;
+  color: var(--ink-muted) !important;
+  background: none;
+  box-shadow: none;
+}
+main.screen.game .turn-label::before { width: 8px; height: 8px; }
+main.screen.game .turn-name { margin: 0; min-width: 0; }
+main.screen.game .turn-name .neon-word { height: 50px; max-width: 100%; }
+
+/* The clock: a small gauge with a chrome bezel, the arc in the player's colour. */
+main.screen.game .turn .timer {
+  position: relative;
+  inset: auto;
+  top: auto;
+  left: auto;
+  bottom: auto;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #251d25, #0c0a0d 72%);
+  box-shadow: 0 0 0 2px #0a080b, 0 0 0 4px #9ba2ac, 0 0 0 5px #2c3036, 0 6px 14px rgba(0, 0, 0, 0.6), inset 0 3px 8px rgba(0, 0, 0, 0.75);
+}
+main.screen.game .turn .timer circle { stroke-width: 6; }
+main.screen.game .turn .timer-track { stroke: rgba(255, 240, 220, 0.08); }
+main.screen.game .turn .timer-fill { filter: drop-shadow(0 0 4px var(--player)); }
+main.screen.game .turn .timer.warn .timer-fill { stroke: #ff5a5a; filter: drop-shadow(0 0 5px #ff5a5a); }
+main.screen.game .turn .timer.judging .timer-fill { stroke: var(--warm); filter: drop-shadow(0 0 4px var(--warm)); }
+main.screen.game .turn .timer-value {
+  font: 800 28px/1 "LK Sans", system-ui, sans-serif !important;
+  letter-spacing: -0.02em;
+  color: var(--warm-text);
+}
+main.screen.game .turn .timer.warn .timer-value { color: #ffb3a8; }
+
+main.screen.game .console-body {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  overflow: hidden;
+}
+main.screen.game .console .instruction {
+  margin: 0;
+  font: 600 var(--size-body)/1.25 "LK Sans", system-ui, sans-serif;
+  color: var(--ink-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+main.screen.game .console .now-playing,
+main.screen.game .console .play-cue { display: none; }
+main.screen.game .console .strip.current {
+  min-height: 0;
+  padding: 10px 14px 10px 18px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+main.screen.game .console .strip.current .strip-title { font: 700 var(--size-body)/1.15 "LK Sans", system-ui, sans-serif; color: var(--ink-text); }
+main.screen.game .console .strip.current .strip-artist { font: 500 17px/1.2 "LK Sans", system-ui, sans-serif; color: var(--ink-muted); }
+main.screen.game .console .strip.current .strip-note,
+main.screen.game .console .strip.current .strip-owner { display: none; }
+main.screen.game .console .strip .stamp { right: 12px; bottom: 50%; transform: translateY(50%) rotate(-6deg); font-size: 15px; }
+main.screen.game .console .strip.entry {
+  min-height: 60px;
+  padding: 6px 10px 6px 18px;
+  border-radius: 12px;
+  background: #0a080b;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 240, 220, 0.07), 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+main.screen.game .console .strip.entry:focus-within { box-shadow: inset 0 0 0 2px var(--player), 0 0 18px color-mix(in srgb, var(--player) 30%, transparent); }
+main.screen.game .console .entry-input { font: 500 var(--size-body)/1.2 "LK Sans", system-ui, sans-serif; color: var(--ink-text); }
+main.screen.game .console .entry-input::placeholder { color: rgba(255, 240, 220, 0.34); }
+main.screen.game .console .entry-send { min-height: 48px; }
+main.screen.game .console .key-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+main.screen.game .console .key-row .key { min-height: 88px; font: 800 28px/1 "LK Sans", system-ui, sans-serif; }
+
+/* The keys sit in a recessed tray. */
+main.screen.game .keys {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  grid-template-rows: minmax(104px, 1.2fr) minmax(88px, 1fr);
+  gap: 10px;
+  min-height: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #09070a, #120e13);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 240, 220, 0.06), 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+main.screen.game .keys .answer-key { grid-column: 1 / -1; min-height: 0; }
+main.screen.game .keys .key { min-height: 0; }
+main.screen.game .keys .answer-key .key-label .scrawl { height: 52px; }
+main.screen.game .keys .key-label .scrawl,
+main.screen.game .keys .key.quiet .key-label .scrawl { height: 32px; }
+
+/* ---------- tonight's title strips along the foot ---------- */
+main.screen.game .rack-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 54px;
+  min-height: 0;
+  max-height: none;
+  padding: 0 6px;
+  border-radius: 0;
+  overflow: hidden;
+  background: none;
+  box-shadow: none;
+}
+main.screen.game .rack-bar .header-card {
+  display: inline-block;
+  font: 600 var(--size-label)/1 "LK Sans", system-ui, sans-serif !important;
+  color: var(--ink-muted) !important;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+main.screen.game .rack-empty { padding: 0; font: 500 17px/1.2 "LK Sans", system-ui, sans-serif; color: var(--ink-muted); }
+main.screen.game .rack { gap: 10px; padding: 2px; }
+/* Each song is a jukebox title strip: cream card, red rules, a selection code. */
+main.screen.game .rack .strip.small {
+  min-width: 220px;
+  max-width: 300px;
+  padding: 6px 14px 6px 52px;
+  border-radius: 4px;
+  color: #241a12;
+  background:
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 0 4px / 100% 1.5px no-repeat,
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 0 calc(100% - 4px) / 100% 1.5px no-repeat,
+    linear-gradient(180deg, #f6f0e1, #e6dcc2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+main.screen.game .rack .strip.small .strip-title { font: 700 16px/1.15 "LK Sans", system-ui, sans-serif; color: #241a12; }
+main.screen.game .rack .strip.small .strip-artist { font: 500 13px/1.15 "LK Sans", system-ui, sans-serif; color: rgba(36, 26, 18, 0.7); }
+main.screen.game .rack .selection-code {
+  left: 8px;
+  min-width: 34px;
+  padding: 3px 5px;
+  border-radius: 5px;
+  font: 800 14px/1 "LK Sans", system-ui, sans-serif;
+  color: #fbeee0;
+  background: #b8292f;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 190, 0.35);
+}
+main.screen.game .rack li.newest .strip { box-shadow: 0 0 0 2px var(--warm), 0 0 18px rgba(255, 181, 71, 0.35); }
+main.screen.game .rack-play-cue {
+  flex: none;
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 6px 16px 7px;
+  border-radius: 10px;
+  background: rgba(255, 181, 71, 0.1);
+  box-shadow: inset 3px 0 0 var(--warm), inset 0 0 0 1px rgba(255, 181, 71, 0.3);
+}
+main.screen.game .rack-play-cue b { font: 700 18px/1.15 "LK Sans", system-ui, sans-serif !important; color: var(--warm-text); }
+main.screen.game .rack-play-cue span { font: 500 14px/1.2 "LK Sans", system-ui, sans-serif !important; color: var(--ink-muted) !important; }
+
+/* =====================================================================
+   v4 · half screen while driving (Tesla split view, about 1000 wide)
+   The marquee gets its own row; everything else keeps its place.
+   ===================================================================== */
+@media (max-width: 1799px) {
+  main.screen.game .marquee {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 8px 12px;
+  }
+  main.screen.game .marquee > .neon-sign { grid-column: 1; grid-row: 1; }
+  main.screen.game .marquee .meters { grid-column: 2; grid-row: 1; justify-self: end; gap: 12px; }
+  main.screen.game .marquee .gear { grid-column: 3; grid-row: 1; }
+  main.screen.game .marquee .marquee-theme { grid-column: 1 / -1; grid-row: 2; }
+}
+/* low screens of any width: the foot strip goes, the window keeps its room */
+@media (max-height: 760px) {
+  main.screen.game { grid-template-rows: auto minmax(96px, 1fr) auto; }
+  main.screen.game .rack-bar { display: none; }
+}
+@media (max-width: 1100px) {
+  main.screen.game {
+    --size-glance: 40px;
+    --size-big: 30px;
+    --size-body: 21px;
+    --size-label: 14px;
+    padding: 10px 14px 10px;
+    gap: 10px;
+  }
+  main.screen.game .marquee {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 8px 12px;
+  }
+  main.screen.game .marquee > .neon-sign { grid-column: 1; grid-row: 1; }
+  main.screen.game .marquee .meters { grid-column: 2; grid-row: 1; justify-self: end; gap: 12px; }
+  main.screen.game .marquee .gear { grid-column: 3; grid-row: 1; }
+  main.screen.game .marquee .marquee-theme { grid-column: 1 / -1; grid-row: 2; }
+  main.screen.game .marquee .neon-sign.small { height: 40px; }
+  main.screen.game .meter dd { height: 46px; }
+  main.screen.game .lamp { width: 26px; height: 40px; }
+  main.screen.game .marquee-theme.theme-glass { min-height: 80px; padding: 10px 22px 12px; }
+  main.screen.game .console { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); padding: 12px 12px 12px 18px; gap: 8px 14px; }
+  main.screen.game .turn .timer { width: 78px; height: 78px; }
+  main.screen.game .turn .timer-value { font-size: 25px !important; }
+  main.screen.game .turn-name .neon-word { height: 44px; }
+  main.screen.game .keys { grid-template-rows: minmax(100px, 1.2fr) minmax(88px, 1fr); padding: 10px; gap: 8px; }
+  main.screen.game .keys .answer-key .key-label .scrawl { height: 46px; }
+  main.screen.game .keys .key-label .scrawl,
+  main.screen.game .keys .key.quiet .key-label .scrawl { height: 28px; }
+  main.screen.game .key-label .scrawl-old { display: none; }
+  main.screen.game .window-cue { font-size: 22px !important; bottom: 14px; padding: 7px 18px 8px; }
+  main.screen.game .rack .strip.small { min-width: 190px; }
+}
+/* a short half screen: the keys come first, the foot strip goes */
+@media (max-width: 1100px) and (max-height: 760px) {
+  main.screen.game { --size-glance: 34px; grid-template-rows: auto minmax(96px, 1fr) auto; }
+  main.screen.game .rack-bar { display: none; }
+  main.screen.game .theme-glass .theme-definition { display: none; }
+  main.screen.game .marquee-theme.theme-glass { min-height: 0; padding: 8px 20px 9px; }
+  main.screen.game .marquee .gear { width: 72px; height: 72px; margin: -8px -6px -8px 0; }
+  main.screen.game .marquee .gear::before { width: 50px; height: 50px; }
+  main.screen.game .meter dd { height: 42px; }
+  main.screen.game .meter dt { display: none; }
+  main.screen.game .lamp { width: 22px; height: 34px; }
+  main.screen.game .turn .timer { width: 70px; height: 70px; }
+  main.screen.game .turn .timer-value { font-size: 22px !important; }
+  main.screen.game .turn-name .neon-word { height: 38px; }
+  main.screen.game .keys { grid-template-rows: minmax(88px, 1fr) minmax(88px, 1fr); }
+  main.screen.game .keys .answer-key .key-label .scrawl { height: 40px; }
+}
+/* very narrow: one column, the keys under the status */
+@media (max-width: 720px) {
+  main.screen.game { grid-template-rows: auto minmax(90px, 1fr) auto; }
+  main.screen.game .rack-bar { display: none; }
+  main.screen.game .marquee > .neon-sign { display: none; }
+  main.screen.game .marquee .meters { grid-column: 1 / 3; justify-self: start; }
+  main.screen.game .console { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  main.screen.game .turn { grid-column: 1; grid-row: 1; }
+  main.screen.game .console-body { grid-column: 1; grid-row: 2; }
+  main.screen.game .console .strip.entry { min-height: 52px; }
+  main.screen.game .console .instruction { display: none; }
+  main.screen.game .keys { grid-column: 1; grid-row: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.screen.game .marquee-theme.theme-glass::after { animation: none; }
+}
+
+/* ---------- menus share the cabinet: warm panels, chrome trim, amber for what's chosen ---------- */
+.screen.menu .card {
+  border: 3px solid transparent;
+  background: linear-gradient(180deg, #1e181f 0%, #151116 60%, #100c11 100%) padding-box, var(--chrome) border-box;
+  box-shadow: 0 0 0 1px #070608, 0 24px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.screen.menu .card-title { font-family: "LK Sans", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; color: var(--cream); }
+.screen.menu .segmented { background: #0a080b; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 240, 220, 0.06); }
+.screen.menu .segment.on { color: #24160a; background: linear-gradient(180deg, #ffd27a, #e9a43c); box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.8), 0 3px 0 #7a4f17; }
+.screen.menu .shuffle-window { background: #0a080b; box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 181, 71, 0.25); }
+.screen.menu .field { background: #0a080b; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 240, 220, 0.08); }
+.screen.menu .field:focus-visible { box-shadow: inset 0 0 0 2px var(--warm, #ffb547), 0 0 16px rgba(255, 181, 71, 0.3); }
+/* menus: the quiet key is warm lacquer, the record stamp amber like the rest */
+.screen.menu .key.quiet { color: var(--cream); background: linear-gradient(180deg, #2a222b, #1b161c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1.5px rgba(255, 240, 220, 0.08), 0 3px 0 #0a080b; }
+.screen.menu .card .stamp { color: var(--brass, #ffb547); border-color: currentColor; }
+/* the trip summary lists its songs on the same cream title strips as the foot of the game */
+.screen.menu .trip-songs .strip.small {
+  padding: 6px 14px;
+  border-radius: 4px;
+  color: #241a12;
+  background:
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 0 4px / 100% 1.5px no-repeat,
+    linear-gradient(rgba(190, 40, 35, 0.75), rgba(190, 40, 35, 0.75)) 0 calc(100% - 4px) / 100% 1.5px no-repeat,
+    linear-gradient(180deg, #f6f0e1, #e6dcc2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.screen.menu .trip-songs .strip.small .strip-title { font: 700 16px/1.15 "LK Sans", system-ui, sans-serif; color: #241a12; }
+.screen.menu .trip-songs .strip.small .strip-artist { font: 500 13px/1.15 "LK Sans", system-ui, sans-serif; color: rgba(36, 26, 18, 0.7); }
