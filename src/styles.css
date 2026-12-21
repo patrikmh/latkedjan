@@ -2529,3 +2529,99 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
 .screen.game .stamp.ok { color: var(--warm); }
 .screen.game .stamp.bad { color: #ff5a5a; }
 .screen.game .strip.current.approved::before { background: var(--warm); box-shadow: 0 0 10px var(--warm); }
+
+/* ---------- the theme as a backlit glass marquee: dark tinted glass in a chrome frame, the title lit from behind ---------- */
+.marquee-theme.theme-glass {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 28px 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 120% at 50% 120%, color-mix(in srgb, var(--player, #ff5fa8) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 90% at 50% 50%, rgba(255, 196, 120, 0.12), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #1c1a20 0%, #121116 55%, #0c0b0f 100%);
+  box-shadow:
+    0 0 0 2px #07080a,
+    0 0 0 4px #8d949f,
+    0 0 0 5px #2b2f36,
+    0 0 0 7px #07080a,
+    0 10px 28px rgba(0, 0, 0, 0.55),
+    0 0 30px color-mix(in srgb, var(--player, #ff5fa8) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.5);
+  transform: none;
+}
+/* the glass: a broad reflection across the top and a light that sweeps by now and then */
+.marquee-theme.theme-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 42%, transparent 43%);
+  border-radius: inherit;
+  animation: none;
+  mix-blend-mode: normal;
+}
+.marquee-theme.theme-glass::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -30%;
+  width: 22%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 240, 210, 0.12), transparent);
+  animation: glass-sweep 9s ease-in-out infinite;
+}
+@keyframes glass-sweep { 0%, 70% { transform: translateX(0); } 100% { transform: translateX(650%); } }
+.theme-glass .theme-name {
+  position: relative;
+  margin: 0;
+  font-family: "LK Sans", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: #fff3dd;
+  text-shadow:
+    0 0 2px rgba(255, 236, 200, 0.9),
+    0 0 14px rgba(255, 186, 100, 0.55),
+    0 0 34px color-mix(in srgb, var(--player, #ff5fa8) 45%, transparent);
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  animation: theme-light-up 0.9s steps(1, end) both;
+}
+.theme-glass .theme-name.s { font-size: 32px; }
+.theme-glass .theme-name.xs { font-size: 26px; }
+.theme-glass .theme-definition {
+  position: relative;
+  margin: 0;
+  font-family: "LK Sans", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.2;
+  color: rgba(255, 236, 210, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* a new theme lights up like a marquee being switched on */
+@keyframes theme-light-up {
+  0% { opacity: 0.15; } 12% { opacity: 1; } 20% { opacity: 0.3; } 34% { opacity: 0.9; } 42% { opacity: 0.5; } 60%, 100% { opacity: 1; }
+}
+@media (max-height: 820px), (max-width: 1100px) {
+  .theme-glass .theme-name { font-size: 34px; }
+  .theme-glass .theme-name.s { font-size: 28px; }
+  .theme-glass .theme-name.xs { font-size: 23px; }
+  .theme-glass .theme-definition { font-size: 18px; }
+  .marquee-theme.theme-glass { padding: 10px 22px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .marquee-theme.theme-glass::after, .theme-glass .theme-name { animation: none; } }

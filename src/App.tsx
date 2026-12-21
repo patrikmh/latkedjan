@@ -66,6 +66,11 @@ function songKeyOf(song: { title: string; artist: string }): string {
   return `${song.title}|${song.artist}`.toLowerCase();
 }
 
+/** Long titles step down in size so the whole title always fits. */
+function titleSize(title: string): string {
+  return title.length > 44 ? "xs" : title.length > 30 ? "s" : "";
+}
+
 /** A theme is a name, not a question: no trailing question mark or full stop. */
 function themeTitle(name: string): string {
   return name.trim().replace(/[?!.…]+$/u, "");
@@ -1109,17 +1114,11 @@ function Game() {
       >
         <header className="marquee">
           <Plate size="small" />
-          <div className="marquee-theme theme-strip" key={state.theme?.name ?? ""}>
-            <h1 className="theme-name">
-              <span className="sr-only">{themeTitle(state.theme?.name ?? "Låtkedjan")}</span>
-              <Scrawl text={themeTitle(state.theme?.name ?? "Låtkedjan")} seed={seedOf(state.theme?.name ?? "")} />
+          <div className="marquee-theme theme-glass" key={state.theme?.name ?? ""}>
+            <h1 className={`theme-name ${titleSize(themeTitle(state.theme?.name ?? "Låtkedjan"))}`}>
+              {themeTitle(state.theme?.name ?? "Låtkedjan")}
             </h1>
-            {state.theme ? (
-              <p className="theme-definition">
-                <span className="sr-only">{themeShort(state.theme)}</span>
-                <Scrawl text={themeShort(state.theme)} seed={seedOf(state.theme.definition)} />
-              </p>
-            ) : null}
+            {state.theme ? <p className="theme-definition">{themeShort(state.theme)}</p> : null}
           </div>
           <dl className="meters">
             <div className="meter">
