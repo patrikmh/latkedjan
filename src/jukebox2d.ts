@@ -516,39 +516,68 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.shadowColor = glowColor;
       ctx!.shadowBlur = 30 * glow;
     }
+    // A soft drop shadow so the disc sits on the platter.
+    ctx!.save();
+    ctx!.shadowColor = "rgba(0,0,0,0.7)";
+    ctx!.shadowBlur = r * 0.08;
+    ctx!.shadowOffsetY = r * 0.025;
     const disc = ctx!.createRadialGradient(0, 0, r * 0.3, 0, 0, r);
-    disc.addColorStop(0, "#16181c");
-    disc.addColorStop(0.97, "#08090b");
-    disc.addColorStop(1, "#24272c");
+    disc.addColorStop(0, "#141519");
+    disc.addColorStop(0.9, "#0b0c0e");
+    disc.addColorStop(0.985, "#060607");
+    disc.addColorStop(1, "#2b2e34");
     ctx!.fillStyle = disc;
     ctx!.beginPath();
     ctx!.arc(0, 0, r, 0, Math.PI * 2);
     ctx!.fill();
+    ctx!.restore();
     ctx!.shadowBlur = 0;
-    // Grooves.
-    ctx!.strokeStyle = "rgba(255,255,255,0.045)";
-    ctx!.lineWidth = 1;
-    for (let k = 0.42; k < 0.96; k += 0.045) {
+    // Grooves: dense and fine, with the quiet bands between tracks showing as glossier rings.
+    const gaps = [0.52, 0.63, 0.74, 0.85];
+    for (let k = 0.4; k < 0.955; k += 0.012) {
+      const gap = gaps.some((g) => Math.abs(k - g) < 0.006);
+      ctx!.strokeStyle = gap ? "rgba(255,255,255,0.09)" : `rgba(255,255,255,${0.018 + ((k * 97) % 1) * 0.02})`;
+      ctx!.lineWidth = gap ? 1.4 : 0.7;
       ctx!.beginPath();
       ctx!.arc(0, 0, r * k, 0, Math.PI * 2);
       ctx!.stroke();
     }
-    // Sheen stays still while the record turns, as under a fixed lamp.
+    // The run-out: a plain band just outside the label.
+    ctx!.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx!.lineWidth = r * 0.02;
+    ctx!.beginPath();
+    ctx!.arc(0, 0, r * 0.385, 0, Math.PI * 2);
+    ctx!.stroke();
+    // Two lamp reflections that stay still while the record turns, with a faint coloured fringe.
     if (typeof ctx!.createConicGradient === "function") {
-      const sheen = ctx!.createConicGradient(-0.6, 0, 0);
+      const sheen = ctx!.createConicGradient(-0.75, 0, 0);
       sheen.addColorStop(0, "rgba(255,255,255,0)");
-      sheen.addColorStop(0.06, "rgba(255,255,255,0.13)");
-      sheen.addColorStop(0.14, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.045, "rgba(170,200,255,0.06)");
+      sheen.addColorStop(0.08, "rgba(255,255,255,0.2)");
+      sheen.addColorStop(0.11, "rgba(255,210,170,0.06)");
+      sheen.addColorStop(0.16, "rgba(255,255,255,0)");
       sheen.addColorStop(0.5, "rgba(255,255,255,0)");
-      sheen.addColorStop(0.56, "rgba(255,255,255,0.09)");
-      sheen.addColorStop(0.64, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.55, "rgba(170,200,255,0.04)");
+      sheen.addColorStop(0.58, "rgba(255,255,255,0.13)");
+      sheen.addColorStop(0.61, "rgba(255,210,170,0.04)");
+      sheen.addColorStop(0.66, "rgba(255,255,255,0)");
       sheen.addColorStop(1, "rgba(255,255,255,0)");
       ctx!.fillStyle = sheen;
       ctx!.beginPath();
-      ctx!.arc(0, 0, r * 0.97, 0, Math.PI * 2);
+      ctx!.arc(0, 0, r * 0.975, 0, Math.PI * 2);
       ctx!.arc(0, 0, r * 0.4, 0, Math.PI * 2, true);
       ctx!.fill();
     }
+    // Bevelled edge: lit on top, dark below.
+    const rim = ctx!.createLinearGradient(0, -r, 0, r);
+    rim.addColorStop(0, "rgba(255,255,255,0.28)");
+    rim.addColorStop(0.5, "rgba(255,255,255,0.05)");
+    rim.addColorStop(1, "rgba(0,0,0,0.5)");
+    ctx!.strokeStyle = rim;
+    ctx!.lineWidth = Math.max(1, r * 0.012);
+    ctx!.beginPath();
+    ctx!.arc(0, 0, r * 0.994, 0, Math.PI * 2);
+    ctx!.stroke();
     // Label, which turns with the record.
     ctx!.rotate(angle);
     const cover = song ? covers.get(`${song.title}|${song.artist}`.toLowerCase()) : undefined;
@@ -565,10 +594,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.beginPath();
       ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
       ctx!.stroke();
-      ctx!.fillStyle = "#050506";
-      ctx!.beginPath();
-      ctx!.arc(0, 0, Math.max(2, r * 0.025), 0, Math.PI * 2);
-      ctx!.fill();
+      drawSpindle(r);
       ctx!.restore();
       return;
     }
@@ -576,6 +602,15 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     ctx!.beginPath();
     ctx!.arc(0, 0, r * 0.36, 0, Math.PI * 2);
     ctx!.fill();
+    ctx!.save();
+    ctx!.rotate(-angle);
+    const dome = ctx!.createLinearGradient(-r * 0.3, -r * 0.36, r * 0.3, r * 0.36);
+    dome.addColorStop(0, "rgba(255,255,255,0.22)");
+    dome.addColorStop(0.5, "rgba(255,255,255,0)");
+    dome.addColorStop(1, "rgba(0,0,0,0.22)");
+    ctx!.fillStyle = dome;
+    ctx!.fill();
+    ctx!.restore();
     ctx!.strokeStyle = rgba(label.ink, 0.35);
     ctx!.lineWidth = Math.max(1, r * 0.008);
     ctx!.beginPath();
@@ -597,11 +632,31 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.font = `500 ${r * 0.06}px "LK Sans", sans-serif`;
       ctx!.fillText(artist, 0, r * 0.13, r * 0.54);
     }
-    ctx!.fillStyle = "#050506";
+    // Paper grain and a printed rim on the label.
+    ctx!.strokeStyle = rgba(label.ink, 0.18);
+    ctx!.lineWidth = Math.max(1, r * 0.02);
     ctx!.beginPath();
-    ctx!.arc(0, 0, Math.max(2, r * 0.025), 0, Math.PI * 2);
-    ctx!.fill();
+    ctx!.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+    ctx!.stroke();
+    drawSpindle(r);
     ctx!.restore();
+  }
+
+  /** A chrome spindle through the centre hole, lit from the top left. */
+  function drawSpindle(r: number) {
+    const s = Math.max(2.5, r * 0.03);
+    ctx!.fillStyle = "rgba(0,0,0,0.6)";
+    ctx!.beginPath();
+    ctx!.arc(0, 0, s * 1.35, 0, Math.PI * 2);
+    ctx!.fill();
+    const chrome = ctx!.createRadialGradient(-s * 0.4, -s * 0.4, 0, 0, 0, s);
+    chrome.addColorStop(0, "#ffffff");
+    chrome.addColorStop(0.45, "#b9c0ca");
+    chrome.addColorStop(1, "#4a5059");
+    ctx!.fillStyle = chrome;
+    ctx!.beginPath();
+    ctx!.arc(0, 0, s, 0, Math.PI * 2);
+    ctx!.fill();
   }
 
   function drawPlatter() {
@@ -671,12 +726,10 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
         ctx!.arc(cx, cy, R * k, 0, Math.PI * 2);
         ctx!.stroke();
       }
-      ctx!.fillStyle = "#e9edf3";
-      ctx!.shadowColor = color;
-      ctx!.shadowBlur = 18;
-      ctx!.beginPath();
-      ctx!.arc(cx, cy, Math.max(3, R * 0.03), 0, Math.PI * 2);
-      ctx!.fill();
+      ctx!.restore();
+      ctx!.save();
+      ctx!.translate(cx, cy);
+      drawSpindle(R);
       ctx!.restore();
     }
   }
@@ -700,37 +753,78 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     const a = lerp(rest, target, ease.inOut(Math.min(1, Math.max(0, arm))));
     const tipX = pivotX + Math.cos(a) * armLen;
     const tipY = pivotY + Math.sin(a) * armLen;
+    const color = ringColor();
+    const tube = Math.max(3, R * 0.026);
     ctx!.save();
     ctx!.lineCap = "round";
-    ctx!.strokeStyle = "#5d636d";
-    ctx!.lineWidth = Math.max(3, R * 0.03);
+    // Shadow of the arm on the plinth.
+    ctx!.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx!.lineWidth = tube * 1.4;
+    ctx!.beginPath();
+    ctx!.moveTo(pivotX + tube, pivotY + tube * 1.6);
+    ctx!.lineTo(tipX + tube, tipY + tube * 1.6);
+    ctx!.stroke();
+    // The arm tube: brushed metal, a bright line along the top.
+    ctx!.strokeStyle = "#7c838e";
+    ctx!.lineWidth = tube;
     ctx!.beginPath();
     ctx!.moveTo(pivotX, pivotY);
     ctx!.lineTo(tipX, tipY);
     ctx!.stroke();
-    ctx!.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx!.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx!.lineWidth = Math.max(1, tube * 0.3);
+    ctx!.beginPath();
+    ctx!.moveTo(pivotX - tube * 0.2, pivotY);
+    ctx!.lineTo(tipX - tube * 0.2, tipY);
+    ctx!.stroke();
+    // Headshell with cartridge and finger lift.
+    ctx!.translate(tipX, tipY);
+    ctx!.rotate(a + 0.35);
+    const shell = ctx!.createLinearGradient(0, -R * 0.05, 0, R * 0.05);
+    shell.addColorStop(0, "#e6e9ee");
+    shell.addColorStop(1, "#7b828c");
+    ctx!.fillStyle = shell;
+    ctx!.beginPath();
+    ctx!.roundRect(-R * 0.03, -R * 0.045, R * 0.14, R * 0.09, R * 0.015);
+    ctx!.fill();
+    ctx!.fillStyle = "#15171b";
+    ctx!.fillRect(R * 0.02, -R * 0.03, R * 0.07, R * 0.06);
+    ctx!.fillStyle = color;
+    ctx!.fillRect(R * 0.02, -R * 0.03, R * 0.012, R * 0.06);
+    ctx!.strokeStyle = "#c9ced6";
     ctx!.lineWidth = Math.max(1, R * 0.008);
     ctx!.beginPath();
-    ctx!.moveTo(pivotX, pivotY);
-    ctx!.lineTo(tipX, tipY);
+    ctx!.moveTo(R * 0.03, R * 0.045);
+    ctx!.lineTo(R * 0.06, R * 0.085);
     ctx!.stroke();
-    // Headshell.
-    ctx!.translate(tipX, tipY);
-    ctx!.rotate(a);
-    ctx!.fillStyle = "#c9ced6";
-    ctx!.fillRect(-R * 0.02, -R * 0.04, R * 0.1, R * 0.08);
     ctx!.restore();
-    // Pivot, with a small status lamp.
-    ctx!.fillStyle = "#1c1f25";
+    // Pivot: a chrome bearing with a counterweight behind it and a status lamp in the player's colour.
+    const back = a + Math.PI;
+    const wx = pivotX + Math.cos(back) * R * 0.14;
+    const wy = pivotY + Math.sin(back) * R * 0.14;
+    const weight = ctx!.createRadialGradient(wx - R * 0.02, wy - R * 0.02, 0, wx, wy, R * 0.075);
+    weight.addColorStop(0, "#d7dbe1");
+    weight.addColorStop(1, "#3a3f47");
+    ctx!.fillStyle = weight;
+    ctx!.beginPath();
+    ctx!.arc(wx, wy, R * 0.07, 0, Math.PI * 2);
+    ctx!.fill();
+    const bearing = ctx!.createRadialGradient(pivotX - R * 0.03, pivotY - R * 0.03, 0, pivotX, pivotY, R * 0.1);
+    bearing.addColorStop(0, "#4a5059");
+    bearing.addColorStop(1, "#14161a");
+    ctx!.fillStyle = bearing;
     ctx!.beginPath();
     ctx!.arc(pivotX, pivotY, R * 0.1, 0, Math.PI * 2);
     ctx!.fill();
+    ctx!.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx!.lineWidth = 1;
+    ctx!.stroke();
     ctx!.save();
-    ctx!.fillStyle = arm > 0.5 ? CYAN : "#2a2f37";
-    ctx!.shadowColor = CYAN;
+    ctx!.fillStyle = arm > 0.5 ? color : "#2a2f37";
+    ctx!.shadowColor = color;
     ctx!.shadowBlur = arm > 0.5 ? 14 : 0;
     ctx!.beginPath();
-    ctx!.arc(pivotX, pivotY, R * 0.035, 0, Math.PI * 2);
+    ctx!.arc(pivotX, pivotY, R * 0.03, 0, Math.PI * 2);
     ctx!.fill();
     ctx!.restore();
   }

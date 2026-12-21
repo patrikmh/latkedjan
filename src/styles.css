@@ -2495,3 +2495,37 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
   .screen.game .console input { min-height: 64px; }
   .turn-name .neon-word { height: 38px; }
 }
+
+/* ---------- one family everywhere in the game: Montserrat, upright, two weights ---------- */
+.screen.game .timer-value,
+.screen.game .counter,
+.screen.game .stars,
+.screen.game .stamp,
+.screen.game .window-cue,
+.screen.game .window-cue b,
+.screen.game .play-cue b,
+.screen.game .rack-number,
+.screen.game .record-line strong {
+  font-family: "LK Sans", system-ui, sans-serif !important;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.screen.game .window-cue { font-weight: 600; }
+.screen.game .play-cue b, .screen.game .window-cue b { color: var(--ink-text); }
+.screen.game .timer-value { font-variant-numeric: tabular-nums; }
+/* the verdict stamp: a small rubber stamp in the warm palette, not a green sticker */
+.screen.game .stamp {
+  font-size: 18px;
+  padding: 4px 12px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  text-shadow: none;
+  transform: rotate(-6deg);
+  opacity: 0.9;
+}
+.screen.game .stamp.ok { color: var(--warm); }
+.screen.game .stamp.bad { color: #ff5a5a; }
+.screen.game .strip.current.approved::before { background: var(--warm); box-shadow: 0 0 10px var(--warm); }
