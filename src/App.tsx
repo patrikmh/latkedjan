@@ -18,7 +18,6 @@ import {
   Lamps,
   KeyLabel,
   NeonSign,
-  Scrawl,
   NeonWord,
   seedOf,
   StripRack,
@@ -1222,7 +1221,7 @@ function Game() {
                 {state.phase === "listening" ? (
                   <span className="meter-bars light" aria-label="Lyssnar"><i /><i /><i /><i /><i /></span>
                 ) : (
-                  <KeyLabel text="Svara" crossed="Tryck" seed={3} />
+                  <KeyLabel text="Svara" icon="mic" />
                 )}
               </button>
               <button
@@ -1230,7 +1229,7 @@ function Game() {
                 disabled={state.phase !== "waiting_playing"}
                 onClick={() => dispatch({ type: "PLAYING", now: Date.now() })}
               >
-                <KeyLabel text="Spelar" crossed="Spelas" seed={7} />
+                <KeyLabel text="Spelar" icon="play" />
               </button>
               <button
                 className={`key ${paused ? "ready" : ""}`}
@@ -1240,9 +1239,9 @@ function Game() {
                   else pauseGame();
                 }}
               >
-                {paused ? <KeyLabel text="Fortsätt" seed={11} /> : <KeyLabel text="Paus" crossed="Stopp" seed={5} />}
+                {paused ? <KeyLabel text="Fortsätt" icon="play" /> : <KeyLabel text="Paus" icon="pause" />}
               </button>
-              <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" handwritten onConfirm={() => void finishTrip()}>
+              <ConfirmButton className="key quiet" confirmLabel="Säker? Tryck igen" icon="flag" onConfirm={() => void finishTrip()}>
                 Vi är framme
               </ConfirmButton>
             </div>

@@ -1,49 +1,18 @@
 /* Låtkedjan — a jukebox at night for a car screen: graphite, neon tubes and amber keys.
-   Montserrat throughout, the name as a neon sign drawn in SVG. */
+   Inter and Inter Display throughout, the name as a neon sign drawn in SVG. */
 
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/montserrat-500.woff") format("woff");
-  font-weight: 100 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/montserrat-600.woff") format("woff");
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/montserrat-700.woff") format("woff");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Sans";
-  src: url("./fonts/montserrat-800.woff") format("woff");
-  font-weight: 800 900;
-  font-display: swap;
-}
+/* Type: Inter for running text, Inter Display for everything read at a glance.
+   The weight picks the cut, so every rule can simply say "LK Sans":
+   light = the neon names, medium and semibold = text, bold and extrabold = display. */
+@font-face { font-family: "LK Sans"; src: url("./fonts/interdisplay-300.woff") format("woff"); font-weight: 100 350; font-display: swap; }
+@font-face { font-family: "LK Sans"; src: url("./fonts/inter-500.woff") format("woff"); font-weight: 351 550; font-display: swap; }
+@font-face { font-family: "LK Sans"; src: url("./fonts/inter-600.woff") format("woff"); font-weight: 551 650; font-display: swap; }
+@font-face { font-family: "LK Sans"; src: url("./fonts/interdisplay-700.woff") format("woff"); font-weight: 651 750; font-display: swap; }
+@font-face { font-family: "LK Sans"; src: url("./fonts/interdisplay-800.woff") format("woff"); font-weight: 751 1000; font-display: swap; }
 /* Older names in the styles all resolve to the same family. */
-@font-face {
-  font-family: "LK Display";
-  src: url("./fonts/montserrat-800.woff") format("woff");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Typewriter";
-  src: url("./fonts/montserrat-700.woff") format("woff");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LK Script";
-  src: url("./fonts/montserrat-700.woff") format("woff");
-  font-weight: 100 900;
-  font-display: swap;
-}
+@font-face { font-family: "LK Display"; src: url("./fonts/interdisplay-800.woff") format("woff"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "LK Typewriter"; src: url("./fonts/inter-600.woff") format("woff"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "LK Script"; src: url("./fonts/interdisplay-700.woff") format("woff"); font-weight: 100 1000; font-display: swap; }
 
 :root {
   --ink: #120d0a;
@@ -1961,12 +1930,6 @@ body { background: radial-gradient(ellipse 90% 70% at 50% 30%, #10131a 0%, var(-
    Selector keys: thick plastic caps, a little worn, with a paper slip
    underneath and the label written by hand on it.
    ===================================================================== */
-@font-face {
-  font-family: "LK Hand";
-  src: url("./fonts/hand-500.woff") format("woff");
-  font-weight: 100 900;
-  font-display: swap;
-}
 .keys .key {
   display: grid;
   place-items: center;
@@ -3432,3 +3395,238 @@ main.screen.game .console .play-cue { padding: 0 2px; border: 0; border-radius: 
 main.screen.game .marquee > .neon-sign.small { height: 44px; }
 /* the two counters keep their names at every size; there is room on the sign's top row */
 main.screen.game .meter:not(:first-child):not(:last-child) dt { display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+
+/* =====================================================================
+   v6 · Clean type, clean keys
+   Inter and Inter Display, set properly. The selector keys are smooth
+   glossy plastic with printed legends and icons: no scratches, no paper,
+   no scrawl. The player's name is set in Inter Display Light and lit
+   like a neon tube.
+   ===================================================================== */
+main.screen.game .keys .key {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font: 800 23px/1.05 "LK Sans", system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #2b1806;
+  background: linear-gradient(180deg, #ffdc91 0%, #f6b54d 46%, #e0932f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.95),
+    inset 0 -2px 0 rgba(130, 64, 0, 0.22),
+    0 4px 0 #8d5518,
+    0 10px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 200ms ease;
+}
+main.screen.game .keys .key::before { content: none; }
+/* one clean gloss on the upper half, nothing else */
+main.screen.game .keys .key::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto;
+  top: 2px;
+  left: 3px;
+  right: 3px;
+  bottom: auto;
+  height: 46%;
+  border-radius: 13px 13px 50% 50% / 13px 13px 12px 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.03));
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  transform: none;
+  animation: none;
+  pointer-events: none;
+}
+main.screen.game .keys .key:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.85), inset 0 -1px 0 rgba(130, 64, 0, 0.22), 0 1px 0 #8d5518, 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+main.screen.game .keys .key:disabled { cursor: default; filter: saturate(0.3) brightness(0.5); }
+main.screen.game .keys .key:focus-visible { outline: 3px solid color-mix(in srgb, var(--player) 80%, #fff); outline-offset: 3px; }
+main.screen.game .keys .key.ready {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.95),
+    inset 0 -2px 0 rgba(130, 64, 0, 0.22),
+    0 4px 0 #8d5518,
+    0 10px 18px rgba(0, 0, 0, 0.5),
+    0 0 0 3px var(--player),
+    0 0 26px color-mix(in srgb, var(--player) 55%, transparent);
+  animation: key-ready 1.8s ease-in-out infinite;
+}
+@keyframes key-ready { 50% { filter: brightness(1.12); } }
+
+/* Svara: the red key */
+main.screen.game .keys .answer-key { grid-column: 1 / -1; font-size: 34px; letter-spacing: 0.06em; }
+main.screen.game .keys .key.primary {
+  color: #fff5e8;
+  text-shadow: 0 1px 0 rgba(80, 0, 0, 0.45);
+  background: linear-gradient(180deg, #f2604f 0%, #cf262d 48%, #a3141c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 216, 204, 0.8),
+    inset 0 -2px 0 rgba(70, 0, 0, 0.3),
+    0 4px 0 #620b10,
+    0 10px 20px rgba(0, 0, 0, 0.5),
+    0 0 30px rgba(230, 50, 50, 0.2);
+}
+main.screen.game .keys .key.primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 216, 204, 0.7), 0 1px 0 #620b10, 0 4px 10px rgba(0, 0, 0, 0.45); }
+main.screen.game .keys .key.primary.listening { animation: key-listen 1s ease-in-out infinite; }
+@keyframes key-listen { 50% { filter: brightness(1.15); box-shadow: inset 0 1px 0 rgba(255, 216, 204, 0.8), 0 4px 0 #620b10, 0 0 0 3px rgba(255, 140, 120, 0.85), 0 0 36px rgba(255, 80, 70, 0.55); } }
+
+/* Vi är framme: dark lacquer, quieter than the rest */
+main.screen.game .keys .key.quiet {
+  color: #efe7da;
+  text-shadow: none;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #403541 0%, #2c242d 52%, #1f1920 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 240, 220, 0.07), 0 4px 0 #0c090d, 0 10px 18px rgba(0, 0, 0, 0.5);
+}
+main.screen.game .keys .key.quiet::after { opacity: 0.28; }
+main.screen.game .keys .key.quiet .key-text { white-space: normal; }
+main.screen.game .keys .key.quiet.armed {
+  color: #2b1806;
+  background: linear-gradient(180deg, #fff2c2 0%, #ffd25a 50%, #e3a630 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.95), 0 4px 0 #8d5518, 0 10px 18px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 200, 80, 0.4);
+}
+/* a second tap is needed within a few seconds: a bar runs out along the foot of the key */
+main.screen.game .keys .key.confirm-button.armed::after {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  border-radius: 0;
+  opacity: 1;
+  background: rgba(43, 24, 6, 0.55);
+  transform-origin: left;
+  animation: armed-countdown 3.5s linear forwards;
+}
+@keyframes armed-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* legends and icons */
+main.screen.game .keys .key-label {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+}
+main.screen.game .keys .key-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main.screen.game .keys .key-icon { flex: none; width: 1em; height: 1em; fill: currentColor; stroke: none; }
+main.screen.game .keys .key-icon .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+main.screen.game .keys .answer-key .key-icon { width: 0.86em; height: 0.86em; }
+main.screen.game .keys .meter-bars.light i { background: #fff5e8; }
+
+/* the player's name: a neon tube in Inter Display Light */
+main.screen.game .turn-name .neon-text {
+  display: block;
+  margin: -8px -12px -8px -6px;
+  padding: 8px 12px 8px 6px;
+  font: 300 46px/1.05 "LK Sans", system-ui, sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--player) 28%, #ffffff);
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 4px var(--player),
+    0 0 10px var(--player),
+    0 0 22px var(--player),
+    0 0 44px color-mix(in srgb, var(--player) 50%, transparent);
+  animation: neon-hum 7s steps(1, end) infinite;
+}
+@media (max-width: 1100px) {
+  main.screen.game .turn-name .neon-text { font-size: 40px; }
+  main.screen.game .keys .key { font-size: 21px; }
+  main.screen.game .keys .answer-key { font-size: 30px; }
+  main.screen.game .keys .key.quiet { font-size: 17px; }
+}
+@media (max-height: 760px) {
+  main.screen.game .turn-name .neon-text { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.screen.game .keys .key.ready, main.screen.game .keys .key.primary.listening, main.screen.game .turn-name .neon-text { animation: none; }
+}
+
+/* ---------- the menus use the same keys ---------- */
+.screen.menu .key {
+  font-family: "LK Sans", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  border-radius: 16px;
+  color: #2b1806;
+  background: linear-gradient(180deg, #ffdc91 0%, #f6b54d 46%, #e0932f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.95), inset 0 -2px 0 rgba(130, 64, 0, 0.22), 0 4px 0 #8d5518, 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.screen.menu .key.primary {
+  color: #fff5e8;
+  text-shadow: 0 1px 0 rgba(80, 0, 0, 0.45);
+  background: linear-gradient(180deg, #f2604f 0%, #cf262d 48%, #a3141c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 216, 204, 0.8), inset 0 -2px 0 rgba(70, 0, 0, 0.3), 0 4px 0 #620b10, 0 10px 20px rgba(0, 0, 0, 0.45);
+}
+.screen.menu .key.quiet {
+  color: #efe7da;
+  text-shadow: none;
+  background: linear-gradient(180deg, #403541 0%, #2c242d 52%, #1f1920 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 240, 220, 0.07), 0 4px 0 #0c090d, 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.screen.menu .key:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.85), 0 1px 0 #8d5518, 0 4px 10px rgba(0, 0, 0, 0.4); }
+.screen.menu .key.primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 216, 204, 0.7), 0 1px 0 #620b10, 0 4px 10px rgba(0, 0, 0, 0.4); }
+.screen.menu .card-title { font-weight: 800; letter-spacing: -0.025em; }
+/* icons are filled shapes with a stroked detail; older rules for drawn labels must not reach them */
+main.screen.game .keys .key-icon path,
+main.screen.game .keys .key-icon rect { fill: currentColor; stroke: none; }
+main.screen.game .keys .key-icon .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* the three small keys: equal widths, the icon above the legend */
+main.screen.game .keys { grid-template-columns: 1fr 1fr 1fr; }
+main.screen.game .keys .key:not(.answer-key) .key-label { flex-direction: column; gap: 7px; }
+main.screen.game .keys .key:not(.answer-key) .key-icon { width: 26px; height: 26px; }
+main.screen.game .keys .key:not(.answer-key) { letter-spacing: 0.03em; padding: 6px 8px; }
+main.screen.game .keys .key.quiet .key-text { line-height: 1.1; }
+/* a key that cannot be pressed is unlit plastic, not a muddy copy of the lit one */
+main.screen.game .keys .key:disabled {
+  filter: none;
+  color: rgba(255, 214, 150, 0.4);
+  text-shadow: none;
+  background: linear-gradient(180deg, #3b302b 0%, #2a221f 55%, #201a18 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 200, 0.12), inset 0 0 0 1px rgba(255, 230, 200, 0.05), 0 3px 0 #120e0c, 0 8px 14px rgba(0, 0, 0, 0.45);
+}
+main.screen.game .keys .key.primary:disabled {
+  color: rgba(255, 210, 200, 0.42);
+  background: linear-gradient(180deg, #4a2124 0%, #35161a 55%, #2a1114 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 190, 0.14), inset 0 0 0 1px rgba(255, 200, 190, 0.05), 0 3px 0 #170809, 0 8px 14px rgba(0, 0, 0, 0.45);
+}
+main.screen.game .keys .key:disabled::after { opacity: 0.25; }
+@media (max-width: 1100px) {
+  main.screen.game .keys .key:not(.answer-key) { font-size: 19px; }
+  main.screen.game .keys .key.quiet { font-size: 16px; }
+  main.screen.game .keys .key:not(.answer-key) .key-icon { width: 24px; height: 24px; }
+}
+@media (max-height: 760px) {
+  main.screen.game .keys .key:not(.answer-key) .key-label { flex-direction: row; gap: 0.4em; }
+  main.screen.game .keys .key:not(.answer-key) .key-icon { width: 20px; height: 20px; }
+}

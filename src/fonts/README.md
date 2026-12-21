@@ -1,12 +1,13 @@
-# Typsnitt
+# Fonts
 
-Montserrat i fyra vikter (500, 600, 700, 800), utdragna ur den variabla versionen och
-avgränsade till latinska tecken (inklusive å, ä, ö) med `fontTools`.
+Subsets of Inter and Inter Display (The Inter Project Authors), licensed under the SIL Open Font License 1.1 — see `OFL-Inter.txt`.
 
-| Fil | Typsnitt | Licens |
+| File | Cut | Used for |
 | --- | --- | --- |
-| `montserrat-500/600/700/800.woff` | Montserrat | SIL Open Font License 1.1 (`OFL-Montserrat.txt`) |
+| `interdisplay-300.woff` | Inter Display Light | neon player names |
+| `inter-500.woff` | Inter Medium | running text |
+| `inter-600.woff` | Inter SemiBold | labels |
+| `interdisplay-700.woff` | Inter Display Bold | titles, captions |
+| `interdisplay-800.woff` | Inter Display ExtraBold | theme, keys, numbers |
 
-Loggan är ingen font: neonskylten ritas som SVG-rör i `src/ui.tsx`.
-
-| `hand-500.woff` | TeX Gyre Chorus (handskrivna lappar på knapparna) | GUST Font License (`GUST-FONT-LICENSE.txt`) |
+Subset to Latin, Latin-1 and the punctuation and symbols the game uses (★, …, arrows), as WOFF.

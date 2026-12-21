@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { KeyLabel } from "./ui.tsx";
+import { KeyLabel, type KeyIconName } from "./ui.tsx";
 
 /**
  * A button that needs a second tap within a few seconds. Used for actions that
@@ -10,14 +10,14 @@ export function ConfirmButton({
   confirmLabel,
   onConfirm,
   className = "",
-  handwritten = false,
+  icon,
 }: {
   children: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
   className?: string;
-  /** Scrawl the label on a paper slip, like the selector keys. */
-  handwritten?: boolean;
+  /** Print the label like a selector key, with this icon in front. */
+  icon?: KeyIconName;
 }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -39,8 +39,8 @@ export function ConfirmButton({
         }
       }}
     >
-      {handwritten ? (
-        <KeyLabel text={armed ? confirmLabel : String(children)} crossed={armed ? undefined : "Hemma"} seed={armed ? 17 : 13} />
+      {icon ? (
+        <KeyLabel text={armed ? confirmLabel : String(children)} icon={armed ? undefined : icon} />
       ) : (
         <span className="key-label">{armed ? confirmLabel : children}</span>
       )}
