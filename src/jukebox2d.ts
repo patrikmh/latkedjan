@@ -248,11 +248,8 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     return playing * Math.min(1, kick + off);
   }
 
-  /** Two Wurlitzer bubble tubes beside the platter: lit liquid in the player's colour, bubbles rising faster as time runs out. */
+  /** An amplifier valve on each side of the platter: glass envelope, glowing heater, a blue glow that swells with the music. */
   let leftSpeakerX: number | null = null;
-  type Bubble = { y: number; x: number; r: number; speed: number; wobble: number };
-  const tubes: Bubble[][] = [[], []];
-  let lastBubbleClock = 0;
 
   function drawSpeakers() {
     const { w, h, cx, R, shelfTop, pivotX } = layout;
@@ -262,8 +259,6 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     const top = Math.max(h * 0.2, 120);
     const bottom = shelfTop - Math.max(18, h * 0.04);
     const height = bottom - top;
-    const dt = Math.min(0.05, Math.max(0, clock - lastBubbleClock));
-    lastBubbleClock = clock;
     if (height < R * 0.9) return;
     const sides = [
       { from: Math.max(24, w * 0.035), to: cx - R * 1.28 },
@@ -271,102 +266,151 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     ];
     sides.forEach((side, index) => {
       const space = side.to - side.from;
-      const width = Math.min(space * 0.42, R * 0.34);
-      if (width < R * 0.14) return;
+      const width = Math.min(space * 0.62, R * 0.5, height * 0.42);
+      if (width < R * 0.16) return;
       const midX = side.from + space / 2;
       const x = midX - width / 2;
       if (index === 0) leftSpeakerX = midX;
-      const cap = Math.max(14, width * 0.42);
-      const glassTop = top + cap;
-      const glassBottom = bottom - cap;
-      const glassHeight = glassBottom - glassTop;
+      // A slow, uneven breath in the heater, so the two valves never glow alike.
+      const flicker = reduced ? 0 : Math.sin(clock * 1.7 + index * 2.1) * 0.04 + Math.sin(clock * 5.3 + index) * 0.02;
+      const heat = clamp01(0.82 + flicker + urgency * 0.18);
+      const swell = clamp01(bump * 0.9 + urgency * 0.35);
 
-      // The lit liquid: the player's colour, warmer at the foot, with a slow colour band drifting up.
+      const baseH = Math.max(18, width * 0.34);
+      const baseY = bottom - baseH;
+      const glassTop = top;
+      const glassBottom = baseY + 2;
+      const glassH = glassBottom - glassTop;
+
+      // Warm light thrown on the cabinet behind the valve.
+      const pool = ctx!.createRadialGradient(midX, glassTop + glassH * 0.58, 0, midX, glassTop + glassH * 0.58, width * 1.6);
+      pool.addColorStop(0, rgba(AMBER, 0.2 * heat));
+      pool.addColorStop(1, "rgba(0,0,0,0)");
+      ctx!.fillStyle = pool;
+      ctx!.fillRect(midX - width * 1.6, glassTop, width * 3.2, glassH + baseH);
+
+      // Glass envelope: a cylinder with a domed top.
+      const envelope = new Path2D();
+      envelope.moveTo(x, glassBottom);
+      envelope.lineTo(x, glassTop + width * 0.5);
+      envelope.arc(midX, glassTop + width * 0.5, width / 2, Math.PI, 0);
+      envelope.lineTo(x + width, glassBottom);
+      envelope.closePath();
       ctx!.save();
-      ctx!.beginPath();
-      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
-      ctx!.clip();
-      const liquid = ctx!.createLinearGradient(0, glassTop, 0, glassBottom);
-      liquid.addColorStop(0, rgba(color, 0.18));
-      liquid.addColorStop(0.7, rgba(color, 0.42 + bump * 0.2));
-      liquid.addColorStop(1, rgba(AMBER, 0.6));
-      ctx!.fillStyle = liquid;
-      ctx!.fillRect(x, glassTop, width, glassHeight);
-      const bandY = glassBottom - ((clock * 0.06 + index * 0.5) % 1.2) * glassHeight * 1.2 + glassHeight * 0.1;
-      const band = ctx!.createLinearGradient(0, bandY - glassHeight * 0.25, 0, bandY + glassHeight * 0.25);
-      band.addColorStop(0, "rgba(0,0,0,0)");
-      band.addColorStop(0.5, "rgba(255,255,255,0.12)");
-      band.addColorStop(1, "rgba(0,0,0,0)");
-      ctx!.fillStyle = band;
-      ctx!.fillRect(x, glassTop, width, glassHeight);
+      ctx!.clip(envelope);
+      const inside = ctx!.createLinearGradient(x, 0, x + width, 0);
+      inside.addColorStop(0, "rgba(20,22,28,0.95)");
+      inside.addColorStop(0.5, "rgba(34,30,28,0.85)");
+      inside.addColorStop(1, "rgba(12,13,17,0.95)");
+      ctx!.fillStyle = inside;
+      ctx!.fillRect(x, glassTop, width, glassH);
+      // Getter flash: the silvered mirror in the dome.
+      const getter = ctx!.createLinearGradient(0, glassTop, 0, glassTop + width * 0.55);
+      getter.addColorStop(0, "rgba(190,196,206,0.75)");
+      getter.addColorStop(0.6, "rgba(120,110,120,0.35)");
+      getter.addColorStop(1, "rgba(0,0,0,0)");
+      ctx!.fillStyle = getter;
+      ctx!.fillRect(x, glassTop, width, width * 0.55);
 
-      // Bubbles: born at the foot, rising and wobbling, popping at the top.
-      const list = tubes[index]!;
-      const rate = reduced ? 0 : (2.2 + urgency * 9 + bump * 4) * (width / 60);
-      if (Math.random() < rate * dt) {
-        list.push({
-          y: glassBottom - 4,
-          x: (Math.random() - 0.5) * width * 0.5,
-          r: width * (0.05 + Math.random() * 0.08),
-          speed: glassHeight * (0.12 + Math.random() * 0.1),
-          wobble: Math.random() * 6,
-        });
-      }
-      const lift = 1 + urgency * 2.2 + bump * 0.8;
-      for (let i = list.length - 1; i >= 0; i--) {
-        const b = list[i]!;
-        b.y -= b.speed * lift * dt;
-        if (b.y < glassTop + b.r) { list.splice(i, 1); continue; }
-        const bx = midX + b.x + Math.sin(clock * 3 + b.wobble) * width * 0.06;
-        ctx!.beginPath();
-        ctx!.arc(bx, b.y, b.r, 0, Math.PI * 2);
-        ctx!.fillStyle = "rgba(255,255,255,0.08)";
-        ctx!.fill();
-        ctx!.strokeStyle = "rgba(255,255,255,0.55)";
-        ctx!.lineWidth = Math.max(1, b.r * 0.18);
-        ctx!.stroke();
-        ctx!.beginPath();
-        ctx!.arc(bx - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22, 0, Math.PI * 2);
-        ctx!.fillStyle = "rgba(255,255,255,0.7)";
-        ctx!.fill();
-      }
-      ctx!.restore();
-
-      // Glass: a glow around it, an edge, and the long highlight down the left.
+      // The electrode stack between two mica spacers.
+      const stackTop = glassTop + width * 0.62;
+      const stackBottom = glassBottom - glassH * 0.08;
+      const plateW = width * 0.56;
+      const plateX = midX - plateW / 2;
+      // Heater glow seen through the slot in the plate.
+      const glow = ctx!.createRadialGradient(midX, (stackTop + stackBottom) / 2, 0, midX, (stackTop + stackBottom) / 2, plateW);
+      glow.addColorStop(0, rgba("#ffd08a", 0.95 * heat));
+      glow.addColorStop(0.35, rgba("#ff8a2a", 0.7 * heat));
+      glow.addColorStop(1, "rgba(255,90,20,0)");
+      ctx!.fillStyle = glow;
+      ctx!.fillRect(x, stackTop, width, stackBottom - stackTop);
+      // Anode plate: dark grey metal, two halves with a slot down the middle.
+      const plate = ctx!.createLinearGradient(plateX, 0, plateX + plateW, 0);
+      plate.addColorStop(0, "#2a2c31");
+      plate.addColorStop(0.3, "#5c6068");
+      plate.addColorStop(0.5, "#33363c");
+      plate.addColorStop(0.7, "#4c5057");
+      plate.addColorStop(1, "#202226");
+      ctx!.fillStyle = plate;
+      const slot = plateW * 0.14;
+      const plateTop = stackTop + (stackBottom - stackTop) * 0.12;
+      const plateBottom = stackBottom - (stackBottom - stackTop) * 0.12;
+      ctx!.fillRect(plateX, plateTop, (plateW - slot) / 2, plateBottom - plateTop);
+      ctx!.fillRect(midX + slot / 2, plateTop, (plateW - slot) / 2, plateBottom - plateTop);
+      // Heater filament in the slot.
       ctx!.save();
-      ctx!.shadowColor = color;
-      ctx!.shadowBlur = 18 + bump * 18 + urgency * 10;
-      ctx!.strokeStyle = rgba(color, 0.55);
-      ctx!.lineWidth = 2;
+      ctx!.strokeStyle = rgba("#fff1c8", 0.9 * heat);
+      ctx!.shadowColor = "#ff9a3a";
+      ctx!.shadowBlur = 10 * heat;
+      ctx!.lineWidth = Math.max(1.2, width * 0.025);
       ctx!.beginPath();
-      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
+      ctx!.moveTo(midX - slot * 0.2, plateTop + 4);
+      ctx!.lineTo(midX - slot * 0.2, plateBottom - 4);
+      ctx!.moveTo(midX + slot * 0.2, plateTop + 4);
+      ctx!.lineTo(midX + slot * 0.2, plateBottom - 4);
       ctx!.stroke();
       ctx!.restore();
+      // Mica spacers.
+      ctx!.fillStyle = "rgba(210,200,170,0.35)";
+      for (const my of [stackTop, stackBottom - 3]) {
+        ctx!.beginPath();
+        ctx!.roundRect(x + width * 0.12, my, width * 0.76, 3, 1.5);
+        ctx!.fill();
+      }
+      // Support rods down to the base.
+      ctx!.strokeStyle = "rgba(160,165,175,0.5)";
+      ctx!.lineWidth = 1;
+      ctx!.beginPath();
+      for (const rx of [-0.34, 0.34]) {
+        ctx!.moveTo(midX + width * rx, stackTop);
+        ctx!.lineTo(midX + width * rx, glassBottom);
+      }
+      ctx!.stroke();
+      // The blue glow of a valve working hard, in the player's colour, swelling on the beat.
+      if (swell > 0.02) {
+        const blue = ctx!.createRadialGradient(midX, (plateTop + plateBottom) / 2, 0, midX, (plateTop + plateBottom) / 2, width * 0.6);
+        blue.addColorStop(0, rgba(color, 0.55 * swell));
+        blue.addColorStop(1, "rgba(0,0,0,0)");
+        ctx!.globalCompositeOperation = "lighter";
+        ctx!.fillStyle = blue;
+        ctx!.fillRect(x, glassTop, width, glassH);
+        ctx!.globalCompositeOperation = "source-over";
+      }
+      // Highlights on the curved glass.
       const shine = ctx!.createLinearGradient(x, 0, x + width, 0);
       shine.addColorStop(0, "rgba(255,255,255,0)");
-      shine.addColorStop(0.18, "rgba(255,255,255,0.35)");
-      shine.addColorStop(0.3, "rgba(255,255,255,0)");
-      shine.addColorStop(0.85, "rgba(0,0,0,0.25)");
+      shine.addColorStop(0.14, "rgba(255,255,255,0.32)");
+      shine.addColorStop(0.24, "rgba(255,255,255,0)");
+      shine.addColorStop(0.82, "rgba(255,255,255,0)");
+      shine.addColorStop(0.9, "rgba(255,255,255,0.12)");
+      shine.addColorStop(1, "rgba(0,0,0,0.3)");
       ctx!.fillStyle = shine;
+      ctx!.fillRect(x, glassTop, width, glassH);
+      ctx!.restore();
+      // Glass edge, catching a little of the player's colour.
+      ctx!.save();
+      ctx!.strokeStyle = rgba(color, 0.25 + swell * 0.35);
+      ctx!.shadowColor = color;
+      ctx!.shadowBlur = 6 + swell * 18;
+      ctx!.lineWidth = 1.5;
+      ctx!.stroke(envelope);
+      ctx!.restore();
+      // Bakelite base with a brass band and pins below.
+      const base = ctx!.createLinearGradient(x - width * 0.08, 0, x + width * 1.08, 0);
+      base.addColorStop(0, "#120d0a");
+      base.addColorStop(0.3, "#3b2a20");
+      base.addColorStop(0.55, "#1f1611");
+      base.addColorStop(1, "#0b0806");
+      ctx!.fillStyle = base;
       ctx!.beginPath();
-      ctx!.roundRect(x, glassTop, width, glassHeight, width / 2);
+      ctx!.roundRect(x - width * 0.08, baseY, width * 1.16, baseH, [3, 3, 8, 8]);
       ctx!.fill();
-
-      // Chrome caps at both ends.
-      for (const [capY, flip] of [[top, false], [glassBottom, true]] as const) {
-        const chrome = ctx!.createLinearGradient(x - width * 0.18, 0, x + width * 1.18, 0);
-        chrome.addColorStop(0, "#2a2e35");
-        chrome.addColorStop(0.25, "#d9dee6");
-        chrome.addColorStop(0.45, "#7b828d");
-        chrome.addColorStop(0.7, "#c5cbd4");
-        chrome.addColorStop(1, "#22252b");
-        ctx!.fillStyle = chrome;
-        ctx!.beginPath();
-        ctx!.roundRect(x - width * 0.18, capY, width * 1.36, cap, flip ? [3, 3, 10, 10] : [10, 10, 3, 3]);
-        ctx!.fill();
-        ctx!.fillStyle = "rgba(0,0,0,0.35)";
-        ctx!.fillRect(x - width * 0.18, flip ? capY : capY + cap - 3, width * 1.36, 3);
-      }
+      const band = ctx!.createLinearGradient(x, 0, x + width, 0);
+      band.addColorStop(0, "#5c4520");
+      band.addColorStop(0.35, "#e6c47a");
+      band.addColorStop(1, "#3d2c12");
+      ctx!.fillStyle = band;
+      ctx!.fillRect(x - width * 0.08, baseY, width * 1.16, Math.max(2, baseH * 0.14));
     });
   }
 
