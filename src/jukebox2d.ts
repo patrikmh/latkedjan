@@ -267,7 +267,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     sides.forEach((side, index) => {
       const space = side.to - side.from;
       const width = Math.min(space * 0.62, R * 0.5, height * 0.42);
-      if (width < R * 0.16) return;
+      if (width < R * 0.3) return;
       const midX = side.from + space / 2;
       const x = midX - width / 2;
       if (index === 0) leftSpeakerX = midX;
