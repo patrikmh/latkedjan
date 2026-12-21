@@ -20,6 +20,10 @@ export interface Jukebox {
   setProgress(progress: number | null): void;
   /** A cover image for the record of a song (key: "title|artist" in lower case). */
   setArtwork(key: string, url: string): void;
+  /** A touch in the window, in CSS pixels from its top left: the platter, a valve or the rack answers. */
+  poke(x: number, y: number): void;
+  /** Called at the moment a record lands on the platter, or a rejected one drops back. */
+  onMoment(listener: ((moment: "land" | "reject") => void) | null): void;
   destroy(): void;
 }
 
@@ -135,6 +139,13 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
   let sparks: { a: number; d: number; v: number; life: number; color: string }[] = [];
   let ringBoost = 0;
   let shake = 0;
+  // The valves answer what happens: a flare when a record lands, a power dip on a rejection.
+  const valveFlare = [0, 0];
+  let valveDip = 0;
+  let valveBoxes: { index: number; x: number; top: number; bottom: number; width: number }[] = [];
+  // A finger on the platter gives it a spin of its own.
+  let platterKick = 0;
+  let momentListener: ((moment: "land" | "reject") => void) | null = null;
   // Play feel: the library lights up with every record played, the whole box runs
   // hotter as the chain grows, and turns hand over with a wave of the next colour.
   let chainCount = 0;
@@ -268,6 +279,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
   function drawSpeakers() {
     const { w, h, cx, R, shelfTop, pivotX } = layout;
     leftSpeakerX = null;
+    valveBoxes = [];
     const bump = beat();
     const color = ringColor();
     const { cy } = layout;
@@ -290,8 +302,15 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       if (index === 0) leftSpeakerX = midX;
       // A slow, uneven breath in the heater, so the two valves never glow alike.
       const flicker = reduced ? 0 : Math.sin(clock * 1.7 + index * 2.1) * 0.04 + Math.sin(clock * 5.3 + index) * 0.02;
-      const heat = clamp01(0.82 + flicker + urgency * 0.18);
-      const swell = clamp01(bump * 0.9 + urgency * 0.35);
+      // What the game is doing shows in the glass: a voice makes them flicker, the judge makes them
+      // alternate, a landed record flares them, a rejection dips the power.
+      const voice = phase === "listening" && !reduced ? 0.3 + 0.4 * Math.abs(Math.sin(clock * 9.3 + index * 1.7) * Math.sin(clock * 4.1 + index)) : 0;
+      const thinking = phase === "judging" && !reduced ? 0.45 * (0.5 + 0.5 * Math.sin(clock * 3.2 + index * Math.PI)) : 0;
+      const flare = valveFlare[index];
+      const dip = valveDip > 0 ? valveDip * (reduced ? 0.6 : Math.random() < 0.35 ? 1 : 0.55) : 0;
+      const heat = clamp01((0.82 + flicker + urgency * 0.18 + flare * 0.3) * (1 - dip * 0.85));
+      const swell = clamp01((bump * 0.9 + urgency * 0.35 + voice + thinking + flare * 0.9) * (1 - dip));
+      valveBoxes.push({ index, x: midX, top: Math.max(h * 0.08, cy - R * 0.98), bottom: Math.min(shelfTop - Math.max(14, h * 0.035), cy + R * 1.1), width });
 
       const baseH = Math.max(18, width * 0.34);
       const baseY = bottom - baseH;
@@ -386,7 +405,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       // The blue glow of a valve working hard, in the player's colour, swelling on the beat.
       if (swell > 0.02) {
         const blue = ctx!.createRadialGradient(midX, (plateTop + plateBottom) / 2, 0, midX, (plateTop + plateBottom) / 2, width * 0.6);
-        blue.addColorStop(0, rgba(color, 0.55 * swell));
+        blue.addColorStop(0, rgba(phase === "judging" ? AMBER : color, 0.55 * swell));
         blue.addColorStop(1, "rgba(0,0,0,0)");
         ctx!.globalCompositeOperation = "lighter";
         ctx!.fillStyle = blue;
@@ -404,6 +423,18 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
       ctx!.fillStyle = shine;
       ctx!.fillRect(x, glassTop, width, glassH);
       ctx!.restore();
+      // A landed record makes the valve flare: a warm halo around the whole glass.
+      if (flare > 0.02) {
+        const fy = glassTop + glassH * 0.55;
+        const halo = ctx!.createRadialGradient(midX, fy, width * 0.2, midX, fy, width * 1.9);
+        halo.addColorStop(0, rgba("#ffd9a0", 0.45 * flare));
+        halo.addColorStop(1, "rgba(255, 170, 80, 0)");
+        ctx!.save();
+        ctx!.globalCompositeOperation = "lighter";
+        ctx!.fillStyle = halo;
+        ctx!.fillRect(midX - width * 2, glassTop - width, width * 4, glassH + width * 2);
+        ctx!.restore();
+      }
       // Glass edge, catching a little of the player's colour.
       ctx!.save();
       ctx!.strokeStyle = rgba(color, 0.25 + swell * 0.35);
@@ -483,6 +514,14 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     if (reduced) return;
     for (let i = 0; i < count; i += 1) {
       sparks.push({ a: Math.random() * Math.PI * 2, d: from, v: 0.5 + Math.random() * 1.6, life: 0.7 + Math.random() * 0.6, color: colors[i % colors.length] });
+    }
+  }
+
+  /** A small cloud of rising sparks at a point, for touches away from the platter. */
+  function puff(x: number, y: number, count: number, colors: string[]) {
+    if (reduced) return;
+    for (let i = 0; i < count; i += 1) {
+      dust.push({ x: x + (Math.random() - 0.5) * 24, y: y + (Math.random() - 0.5) * 10, v: 30 + Math.random() * 70, life: 1 + Math.random() * 1.2, color: colors[i % colors.length] });
     }
   }
 
@@ -988,7 +1027,11 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
 
     const spinning = !["start", "summary", "paused", "chain_broken", "theme", "theme_reveal"].includes(phase) && current;
     platterSpeed = lerp(platterSpeed, spinning ? (reduced ? 1.2 : 4.7) : 0, Math.min(1, dt * 2));
-    platterAngle += platterSpeed * dt;
+    platterAngle += (platterSpeed + platterKick) * dt;
+    platterKick = Math.max(0, platterKick - dt * 5);
+    valveFlare[0] = Math.max(0, valveFlare[0] - dt * 1.1);
+    valveFlare[1] = Math.max(0, valveFlare[1] - dt * 1.1);
+    valveDip = Math.max(0, valveDip - dt * 1.4);
     ringBoost = Math.max(0, ringBoost - dt * 1.2);
     flash.alpha = Math.max(0, flash.alpha - dt * 2.2);
     shake = Math.max(0, shake - dt * 3);
@@ -1126,6 +1169,9 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     current = { slot, song, star };
     flight = null;
     ringBoost = 1;
+    valveFlare[0] = 1;
+    valveFlare[1] = 1;
+    momentListener?.("land");
     rings.push({ t: 0, color }, { t: -0.25, color: star ? GOLD : CYAN });
     playedSlots.add(slot);
     burst(star ? 70 : 36, star ? [GOLD, "#fff3c4"] : [color, CYAN]);
@@ -1188,6 +1234,8 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
         await moveCarriage(slot, 0.4);
         await tween(0.2, (t) => (slotLift[slot] = 0.55 * ease.out(t)));
         flash = { color: RED, alpha: 1 };
+        valveDip = 1;
+        momentListener?.("reject");
         floaters.push({ text: "✕", t: 0, color: RED, size: 0.4 });
         shake = reduced ? 0 : 1;
         slotLight[slot] = 1;
@@ -1205,6 +1253,41 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     },
     setUrgency(level) {
       urgency = clamp01(level);
+    },
+    onMoment(listener) {
+      momentListener = listener;
+    },
+    poke(x, y) {
+      if (framing !== "window") return;
+      const { cx, cy, R, shelfTop, shelfH, shelfX, shelfW, pitch } = layout;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < R * 1.18) {
+        // The platter: a spin of its own and a ring of light.
+        platterKick = Math.min(16, platterKick + 10);
+        ringBoost = Math.max(ringBoost, 0.7);
+        rings.push({ t: 0, color: ringColor() });
+        burst(16, [ringColor(), CYAN], Math.max(0.3, d / R));
+        return;
+      }
+      for (const v of valveBoxes) {
+        if (Math.abs(x - v.x) < v.width * 0.8 && y > v.top - 10 && y < v.bottom + 10) {
+          valveFlare[v.index] = 1;
+          puff(v.x, v.top + 6, 14, [AMBER, CYAN]);
+          return;
+        }
+      }
+      if (shelfH > 0 && x > shelfX && x < shelfX + shelfW && y > shelfTop - shelfH * 0.3 && y < shelfTop + shelfH + 14) {
+        // The rack: the records under the finger light up and the selector comes over.
+        const i = Math.max(0, Math.min(SLOTS - 1, Math.floor((x - shelfX) / pitch)));
+        for (let k = -2; k <= 2; k += 1) {
+          const j = i + k;
+          if (j >= 0 && j < SLOTS) slotLight[j] = Math.max(slotLight[j], 1 - Math.abs(k) * 0.3);
+        }
+        if (!carriageBusy) carriage = i;
+        carriageGlow = 1;
+        return;
+      }
+      puff(x, y, 18, [ringColor(), AMBER, CYAN]);
     },
     setProgress(progress) {
       progressTarget = progress == null ? 0 : clamp01(progress);

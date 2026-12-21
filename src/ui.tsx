@@ -107,6 +107,15 @@ export function Lamps({ lives, max }: { lives: number; max: number }) {
         <span
           key={index}
           className={`lamp ${index < lives ? "on" : ""} ${changed?.index === index ? changed.kind : ""}`}
+          style={{ "--i": index } as CSSProperties}
+          onPointerDown={(event) => {
+            // A tap makes the bulb buzz, the way a loose one does when you touch the fitting.
+            const lamp = event.currentTarget;
+            lamp.classList.remove("poked");
+            void lamp.offsetWidth;
+            lamp.classList.add("poked");
+            window.setTimeout(() => lamp.classList.remove("poked"), 800);
+          }}
         >
           <Bulb index={index} />
         </span>

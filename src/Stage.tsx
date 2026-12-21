@@ -8,16 +8,29 @@ import { signalSign } from "./ui.tsx";
  * fills the screen as a dim backdrop, in play it moves into the window the layout
  * leaves for it. If the canvas cannot start, a flat turntable takes its place in the window.
  */
-/** Lights the window's neon frame for a moment, timed with the mechanism. */
-function flashSlot(slot: HTMLElement | null, kind: "ok" | "bad" | "milestone") {
+type StageEvent = "ok" | "star" | "milestone" | "bad";
+
+/**
+ * Tells the whole cabinet what just happened, at the moment the mechanism shows it: a record
+ * landing on the platter, or a rejected one dropping back. The sign, the rail and the bulbs
+ * read data-event on the page and answer with their own light.
+ */
+function flashSlot(slot: HTMLElement | null, kind: StageEvent) {
   if (!slot) return;
+  const host = slot.closest("main") as HTMLElement | null;
   slot.dataset.flash = "";
   void slot.offsetWidth;
-  slot.dataset.flash = kind;
-  if (kind !== "bad") window.setTimeout(() => signalSign(kind === "milestone" ? "chase" : "flash"), 1100);
+  slot.dataset.flash = kind === "star" ? "ok" : kind;
+  if (host) {
+    delete host.dataset.event;
+    void host.offsetWidth;
+    host.dataset.event = kind;
+  }
+  if (kind !== "bad") signalSign(kind === "ok" ? "flash" : "chase");
   window.setTimeout(() => {
-    if (slot.dataset.flash === kind) delete slot.dataset.flash;
-  }, 2600);
+    if (slot.dataset.flash) delete slot.dataset.flash;
+    if (host && host.dataset.event === kind) delete host.dataset.event;
+  }, 2200);
 }
 
 export function Stage({
@@ -48,6 +61,10 @@ export function Stage({
   const jukeboxRef = useRef<Jukebox | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const knownChain = useRef(songs.length);
+  // What the next landing means (an ordinary record, a star, every fifth), told when it lands.
+  const pendingLanding = useRef<StageEvent>("ok");
+  const slotRef = useRef(slot);
+  slotRef.current = slot;
 
   // Start the jukebox once.
   useEffect(() => {
@@ -132,6 +149,27 @@ export function Stage({
     jukeboxRef.current?.setFraming(slot ? "window" : "backdrop");
   }, [slot, status]);
 
+  // The mechanism says when a record lands or drops back; the cabinet lights up right then.
+  useEffect(() => {
+    jukeboxRef.current?.onMoment((moment) => {
+      flashSlot(slotRef.current, moment === "land" ? pendingLanding.current : "bad");
+    });
+    return () => jukeboxRef.current?.onMoment(null);
+  }, [status]);
+
+  // A touch in the record window reaches the mechanism behind it.
+  useEffect(() => {
+    if (!slot) return;
+    const onDown = (event: PointerEvent) => {
+      const box = boxRef.current;
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      jukeboxRef.current?.poke(event.clientX - rect.left, event.clientY - rect.top);
+    };
+    slot.addEventListener("pointerdown", onDown);
+    return () => slot.removeEventListener("pointerdown", onDown);
+  }, [slot, status]);
+
   useEffect(() => {
     jukeboxRef.current?.setPhase(phase);
   }, [phase, status]);
@@ -158,8 +196,8 @@ export function Stage({
     if (!jukebox) return;
     if (songs.length > knownChain.current) {
       const index = songs.length - 1;
+      pendingLanding.current = (index + 1) % 5 === 0 ? "milestone" : star ? "star" : "ok";
       jukebox.approve(songs[index], index, star);
-      flashSlot(slot, (index + 1) % 5 === 0 ? "milestone" : "ok");
     } else {
       jukebox.setSongs(songs);
     }
@@ -170,7 +208,6 @@ export function Stage({
   useEffect(() => {
     if (verdictKey && rejected) {
       jukeboxRef.current?.reject();
-      flashSlot(slot, "bad");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [verdictKey]);

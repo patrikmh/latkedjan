@@ -20,6 +20,7 @@ import {
   NeonSign,
   NeonWord,
   seedOf,
+  signalSign,
   StripRack,
   Timer,
   TitleStrip,
@@ -63,6 +64,17 @@ interface NowPlaying {
 
 function songKeyOf(song: { title: string; artist: string }): string {
   return `${song.title}|${song.artist}`.toLowerCase();
+}
+
+/** A tap on the sign: its colour cylinder spins up for a moment and the neon runs a chase. */
+function pokeSign(event: { currentTarget: HTMLElement; target: EventTarget }) {
+  if ((event.target as HTMLElement).closest(".gear")) return;
+  const sign = event.currentTarget;
+  sign.classList.remove("poked");
+  void sign.offsetWidth;
+  sign.classList.add("poked");
+  window.setTimeout(() => sign.classList.remove("poked"), 1200);
+  signalSign("chase");
 }
 
 /** Long titles step down in size so the whole title always fits. */
@@ -795,6 +807,9 @@ function Game() {
           </label>
           <div className="settings-meta">
             <p className="muted">
+              Fönster: {window.innerWidth} × {window.innerHeight} px · skala {Math.round((window.devicePixelRatio || 1) * 100) / 100}
+            </p>
+            <p className="muted">
               Röst: {voiceReady && speechEngine() === "elevenlabs" ? "ElevenLabs" : speechEngine() === "browser" ? "webbläsarens röst" : "ingen taligenkänning, skriv låtarna"}
             </p>
             <p className="muted">
@@ -1108,10 +1123,10 @@ function Game() {
 
     content = (
       <main
-        className={`screen game phase-${state.phase} ${paused ? "paused" : ""}`}
+        className={`screen game phase-${state.phase} ${paused ? "paused" : ""} ${warn && (state.phase === "turn" || state.phase === "listening") ? "urgent" : ""}`}
         style={{ ["--player" as string]: accent }}
       >
-        <header className="marquee">
+        <header className="marquee" onPointerDown={pokeSign}>
           <Plate size="small" />
           <div className="marquee-theme theme-glass" key={state.theme?.name ?? ""}>
             <h1 className={`theme-name ${titleSize(themeTitle(state.theme?.name ?? "Låtkedjan"))}`}>

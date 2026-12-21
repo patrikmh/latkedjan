@@ -3630,3 +3630,132 @@ main.screen.game .keys .key:disabled::after { opacity: 0.25; }
   main.screen.game .keys .key:not(.answer-key) .key-label { flex-direction: row; gap: 0.4em; }
   main.screen.game .keys .key:not(.answer-key) .key-icon { width: 20px; height: 20px; }
 }
+
+/* =====================================================================
+   v7 · The cabinet answers
+   What happens in the game shows in the light around it. The turntable
+   writes data-event on the page at the moment a record lands (ok, star,
+   milestone) or a rejected one drops back (bad); the phase classes and
+   .urgent carry the longer states. Sign, rail, bulbs and counters answer.
+   ===================================================================== */
+/* a light layer over the sign's glass, under its text */
+main.screen.game .marquee::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(120% 160% at 50% 120%, color-mix(in srgb, var(--player) 75%, transparent), transparent 70%);
+}
+main.screen.game .marquee > * { position: relative; z-index: 1; }
+
+/* a record lands: the glass flares in the player's colour */
+main.screen.game[data-event="ok"] .marquee::before { animation: sign-flare 1.6s var(--ease) both; }
+main.screen.game[data-event="milestone"] .marquee::before { animation: sign-flare 0.9s var(--ease) 3 both; }
+/* a star: a gold sweep across the glass */
+main.screen.game[data-event="star"] .marquee::before,
+main.screen.game.phase-theme_reveal:not([data-event]) .marquee::before {
+  opacity: 1;
+  background: linear-gradient(100deg, transparent 15%, rgba(255, 215, 107, 0.75) 44%, rgba(255, 246, 214, 0.95) 50%, rgba(255, 215, 107, 0.75) 56%, transparent 85%) 0 0 / 50% 100% no-repeat;
+  animation: sign-shimmer 1.5s ease-in-out both;
+}
+/* a rejection: the glass flickers red */
+main.screen.game[data-event="bad"] .marquee::before {
+  background: radial-gradient(120% 160% at 50% 50%, rgba(255, 60, 70, 0.7), transparent 72%);
+  animation: sign-flicker 0.9s steps(1, end) both;
+}
+/* listening: the glass breathes with the player's colour */
+main.screen.game.phase-listening:not([data-event]) .marquee::before { animation: sign-breathe 1.1s ease-in-out infinite; }
+/* the judge thinks: an amber light scans to and fro */
+main.screen.game.phase-judging:not([data-event]) .marquee::before {
+  opacity: 1;
+  background: linear-gradient(100deg, transparent, rgba(255, 181, 71, 0.5), transparent) 0 0 / 34% 100% no-repeat;
+  animation: sign-scan 1.4s ease-in-out infinite alternate;
+}
+/* the clock runs out: a red pulse */
+main.screen.game.urgent:not([data-event]) .marquee::before {
+  background: radial-gradient(120% 160% at 50% 120%, rgba(255, 60, 70, 0.65), transparent 70%);
+  animation: sign-breathe 0.8s ease-in-out infinite;
+}
+/* a tap on the sign: the colour cylinder spins up and the glass flares */
+main.screen.game .marquee.poked::before { animation: sign-flare 1.1s var(--ease) both; }
+main.screen.game .marquee.poked::after { animation: cylinder-spin 1.1s ease-out both; }
+@keyframes sign-flare { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sign-shimmer { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+@keyframes sign-flicker { 0% { opacity: 0.9; } 12% { opacity: 0.1; } 24% { opacity: 0.8; } 40% { opacity: 0; } 55% { opacity: 0.5; } 70%, 100% { opacity: 0; } }
+@keyframes sign-breathe { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.55; } }
+@keyframes sign-scan { from { background-position: -20% 0; } to { background-position: 120% 0; } }
+@keyframes cylinder-spin { from { transform: translateX(-35%); filter: blur(14px) brightness(2); } to { transform: translateX(0); filter: blur(14px); } }
+
+/* the chrome rail over the keys answers the same events */
+main.screen.game[data-event="ok"] .console::before,
+main.screen.game[data-event="milestone"] .console::before { animation: rail-flash 1.4s var(--ease) both; }
+main.screen.game[data-event="star"] .console::before { animation: rail-gold 1.4s var(--ease) both; }
+main.screen.game[data-event="bad"] .console::before { animation: rail-bad 0.9s steps(1, end) both; }
+main.screen.game.phase-listening:not([data-event]) .console::before { animation: rail-breathe 1.1s ease-in-out infinite; }
+main.screen.game.phase-waiting_playing:not([data-event]) .console::before {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 12px var(--player), 0 0 26px color-mix(in srgb, var(--player) 50%, transparent);
+}
+main.screen.game.phase-judging:not([data-event]) .console::before {
+  background: linear-gradient(90deg, transparent, #ffe2a8, transparent) 0 0 / 24% 100% no-repeat, linear-gradient(180deg, #f3f5f8 0%, #9ba2ac 35%, #2c3036 65%, #8e959f 100%);
+  animation: rail-run 1.1s linear infinite;
+}
+main.screen.game.urgent:not([data-event]) .console::before { animation: rail-urgent 0.8s ease-in-out infinite; }
+@keyframes rail-flash { 15% { filter: brightness(1.4); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 10px var(--player), 0 0 34px var(--player); } }
+@keyframes rail-gold { 15% { filter: brightness(1.5); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 10px #ffd76b, 0 0 34px #ffb547; } }
+@keyframes rail-bad { 0%, 40% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 8px #ff5a5a, 0 0 26px #ff3b55; } 20%, 60%, 100% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); } }
+@keyframes rail-breathe { 50% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 12px var(--player), 0 0 30px color-mix(in srgb, var(--player) 60%, transparent); } }
+@keyframes rail-run { from { background-position: -30% 0, 0 0; } to { background-position: 130% 0, 0 0; } }
+@keyframes rail-urgent { 50% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 10px #ff5a5a, 0 0 28px #ff3b55; } }
+
+/* the bulbs run a chase when a record lands, three times for a milestone, and get nervous at the end */
+main.screen.game[data-event="ok"] .lamp.on .bulb,
+main.screen.game[data-event="star"] .lamp.on .bulb,
+main.screen.game[data-event="milestone"] .lamp.on .bulb { animation: bulb-chase 0.7s ease-in-out both; animation-delay: calc(var(--i) * 0.09s); }
+main.screen.game[data-event="milestone"] .lamp.on .bulb { animation-iteration-count: 3; }
+main.screen.game.urgent .lamp.on .bulb { animation: bulb-nervous 0.5s steps(2, end) infinite; animation-delay: calc(var(--i) * -0.13s); }
+main.screen.game .lamp.poked .bulb { animation: bulb-poke 0.7s steps(1, end) both; }
+@keyframes bulb-chase {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 190, 90, 0.9)) drop-shadow(0 0 12px rgba(255, 140, 40, 0.55)); }
+  45% { filter: brightness(1.7) drop-shadow(0 0 8px #ffe2a8) drop-shadow(0 0 22px #ff9a2e); }
+}
+@keyframes bulb-nervous { 50% { filter: brightness(0.65) drop-shadow(0 0 2px rgba(255, 190, 90, 0.6)); } }
+@keyframes bulb-poke {
+  0% { filter: brightness(0.3); }
+  15% { filter: brightness(1.6) drop-shadow(0 0 8px #ffe2a8); }
+  30% { filter: brightness(0.5); }
+  50% { filter: brightness(1.3) drop-shadow(0 0 6px #ffd27a); }
+  100% { filter: drop-shadow(0 0 3px rgba(255, 190, 90, 0.9)) drop-shadow(0 0 12px rgba(255, 140, 40, 0.55)); }
+}
+main.screen.game .lamp { cursor: pointer; }
+
+/* the counter that changed jumps */
+main.screen.game[data-event="ok"] .meter:nth-child(2) dd,
+main.screen.game[data-event="milestone"] .meter:nth-child(2) dd,
+main.screen.game[data-event="star"] .meter:nth-child(2) dd,
+main.screen.game[data-event="star"] .meter:last-child dd { animation: count-pop 0.6s var(--ease) both; }
+@keyframes count-pop { 30% { transform: scale(1.28); filter: drop-shadow(0 0 10px var(--player)); } }
+
+/* a rejection jolts the player's corner */
+main.screen.game[data-event="bad"] .turn { animation: jolt 0.45s ease-out both; }
+@keyframes jolt { 15% { transform: translateX(-5px); } 35% { transform: translateX(4px); } 55% { transform: translateX(-3px); } 75% { transform: translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  main.screen.game .marquee::before, main.screen.game .marquee::after, main.screen.game .console::before,
+  main.screen.game .lamp .bulb, main.screen.game .meter dd, main.screen.game .turn { animation: none !important; }
+}
+
+/* ---------- the half screen while driving: small text one step larger ---------- */
+@media (max-width: 1100px) {
+  main.screen.game { --size-label: 16px; }
+  main.screen.game .meter dt { font-size: 15px; }
+  main.screen.game .theme-glass .theme-definition { font-size: 19px; }
+  main.screen.game .console .instruction { font-size: 22px; }
+  main.screen.game .console .strip.current .strip-title { font-size: 22px; }
+  main.screen.game .console .strip.current .strip-artist { font-size: 18px; }
+  main.screen.game .console .play-cue { font-size: 19px; }
+  main.screen.game .window-cue { font-size: 24px !important; }
+}
