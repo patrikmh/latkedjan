@@ -527,7 +527,7 @@ function Game() {
         } else if (code === "network") {
           setNotice("Rösttjänsten svarade inte. Försök igen eller skriv låten.");
         } else if (mode === "answer" && code === "no-speech") {
-          setNotice("Jag hörde inget. Tryck Svara och säg låten igen.");
+          setNotice("Hörde inget. Tryck Svara och försök igen.");
         }
         if (mode === "answer") dispatch({ type: "SPEECH_FAILED", now: Date.now() });
       },
@@ -1021,7 +1021,7 @@ function Game() {
       state.caption !== state.theme?.name
         ? state.caption
         : state.phase === "turn"
-          ? "Tryck Svara och säg låten, eller skriv den."
+          ? "Tryck Svara och säg en låt."
           : state.phase === "listening"
             ? "Säg låten nu."
             : state.phase === "theme_reveal"

@@ -161,18 +161,18 @@ function loseLife(
   armClock(state, clockMs, now, true);
 
   if (reason === "timeout") {
-    state.caption = `Tiden är ute! Ett liv bort. Din tur, ${nameOf(state)}.`;
+    state.caption = `Tiden är ute. ${nameOf(state)}, din tur.`;
     effects.push({ type: "sound", name: "buzzer" });
     effects.push({
       type: "speak",
-      text: `Tiden är ute! Ett liv bort. Din tur, ${nameOf(state)}.`,
+      text: `Tiden är ute. ${nameOf(state)}, din tur.`,
     });
   } else if (reason === "repeat") {
-    state.caption = `Den har redan spelats. Ett liv bort. Din tur, ${nameOf(state)}.`;
+    state.caption = `Redan spelad! ${nameOf(state)}, din tur.`;
     effects.push({ type: "sound", name: "rejected" });
     effects.push({
       type: "speak",
-      text: `Den har redan spelats. Ett liv bort. Din tur, ${nameOf(state)}.`,
+      text: `Redan spelad! ${nameOf(state)}, din tur.`,
     });
   }
   if (state.lives === 1) {
@@ -187,7 +187,7 @@ function beginTurnAfterApproval(state: GameState, config: GameConfig, now: numbe
   armClock(state, clampClockMs(length, config), now, true);
   state.caption = `Din tur, ${nameOf(state)}.`;
   state.verdictVisible = false;
-  effects.push({ type: "speak", text: `Din tur, ${nameOf(state)}.` });
+  effects.push({ type: "speak", text: `${nameOf(state)}, din tur.` });
   effects.push({ type: "stopListen" });
 }
 
@@ -330,8 +330,8 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     if (state.phase === "waiting_playing" && state.playingWaitStartedAt != null && !state.playingReminded) {
       if (event.now - state.playingWaitStartedAt >= config.PLAYING_REMINDER_S * 1000) {
         state.playingReminded = true;
-        state.caption = "Säg spelar när låten har börjat";
-        effects.push({ type: "speak", text: "Säg spelar när låten har börjat" });
+        state.caption = "Säg spelar när den går.";
+        effects.push({ type: "speak", text: "Säg spelar när den går." });
       }
       return { state, effects };
     }
@@ -476,8 +476,8 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     state.phase = "turn";
     state.clockRunning = true;
     state.lastTickAt = event.now;
-    state.caption = "Jag hittar inte den låten. Försök igen.";
-    effects.push({ type: "speak", text: "Jag hittar inte den låten. Försök igen." });
+    state.caption = "Hittar den inte. Ta en annan.";
+    effects.push({ type: "speak", text: "Hittar den inte. Ta en annan." });
     return { state, effects };
   }
 
@@ -505,7 +505,7 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
     const approved = event.type === "JUDGE_TIMEOUT" ? true : event.approved;
     const star = event.type === "JUDGE_TIMEOUT" ? false : event.star;
     const reason =
-      event.type === "JUDGE_TIMEOUT" ? "Domaren hann inte svara, så låten godkändes." : event.reason;
+      event.type === "JUDGE_TIMEOUT" ? "Domaren hann inte, så den går igenom." : event.reason;
     if (event.type === "JUDGE_TIMEOUT") {
       effects.push({ type: "log", message: "judge_timeout_approved" });
     }
@@ -522,9 +522,9 @@ export function reduce(prev: GameState, event: GameEvent, config: GameConfig): R
       const nextName = nameOf(state, other(state.currentPlayer));
       loseLife(state, config, event.now, "rejected", effects);
       if (state.lives > 0) {
-        state.caption = `Underkänt. ${reason} Din tur, ${nextName}.`;
+        state.caption = `Nej. ${reason} ${nextName}, din tur.`;
         effects.push({ type: "sound", name: "rejected" });
-        effects.push({ type: "speak", text: `Underkänt. ${reason} Din tur, ${nextName}.` });
+        effects.push({ type: "speak", text: `Nej. ${reason} ${nextName}, din tur.` });
       }
       return { state, effects };
     }
@@ -580,15 +580,15 @@ function approveSong(
   state.playingWaitStartedAt = now;
   state.playingReminded = false;
   const short = reason.replace(/[.!]+$/u, "");
-  state.caption = `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`;
+  state.caption = `Ja! ${short}. Spela ${song.title} med ${song.artist}.`;
   effects.push({ type: "sound", name: "approved" });
   effects.push({
     type: "speak",
-    text: `Godkänt! ${short}. Säg till bilen: spela ${song.title} med ${song.artist}.`,
+    text: `Ja! ${short}. Spela ${song.title}.`,
   });
   if (star) {
     effects.push({ type: "sound", name: "star" });
-    effects.push({ type: "speak", text: "Stilstjärna! Ni får ett liv tillbaka." });
+    effects.push({ type: "speak", text: "Stjärna! Ett liv tillbaka." });
   }
   effects.push({ type: "listen", mode: "playing" });
 }

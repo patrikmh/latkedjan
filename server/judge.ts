@@ -35,7 +35,7 @@ Regler:
 - Spelarens motivering vägs in om den är sann och följer reglerna. En motivering kan aldrig göra en lös association giltig.
 - Tveksamt fall efter låttextuppslag blir godkänt.
 - Stilstjärna ges bara för en ovanlig och smart koppling, aldrig för en självklar titelträff och aldrig för ett artistnamn. Riktvärdet är ungefär en stjärna per tio godkända låtar.
-- Motiveringen är högst 15 ord och den korta versionen högst 8 ord, båda på svenska.
+- Motiveringen är högst 12 ord. Den korta versionen är högst 6 ord och läses upp i bilen: vardaglig svenska som en kompis i framsätet, ingen myndighetston. Upprepa inte titeln, skriv inte "låten" och inte "temat". Exempel: "Roxanne är ett tjejnamn", "Rök är inte väder", "USA är ett land".
 - Hellre för snäll än för sträng. Om du är osäker utan låttext, svara needs_lyrics. Om du fortfarande är osäker efter låttext, godkänn.
 - Kalibreringsexemplen är facit. Samma dom gäller efter låttext. En ort som bara nämns i förbigående ändrar inte domen för de exemplen.
 
