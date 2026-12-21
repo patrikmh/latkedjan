@@ -3252,3 +3252,183 @@ main.screen.game .rack-play-cue span { font: 500 14px/1.2 "LK Sans", system-ui, 
 }
 .screen.menu .trip-songs .strip.small .strip-title { font: 700 16px/1.15 "LK Sans", system-ui, sans-serif; color: #241a12; }
 .screen.menu .trip-songs .strip.small .strip-artist { font: 500 13px/1.15 "LK Sans", system-ui, sans-serif; color: rgba(36, 26, 18, 0.7); }
+
+/* =====================================================================
+   v5 · Gathered
+   Three parts, nothing else: the lit sign on top (logo, theme, score and
+   settings in one), the turntable standing free on the cabinet, and the
+   lower cabinet with the player and the keys under a chrome rail.
+   On a wide screen the jukebox stands centred instead of stretching.
+   ===================================================================== */
+.stage-box.in-window { border-radius: 0; }
+main.screen.game {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  grid-template-rows: auto minmax(110px, 1fr) auto;
+  gap: 14px;
+  padding: 14px 20px 16px;
+}
+main.screen.game .rack-bar { display: none; }
+
+/* ---------- the sign ---------- */
+main.screen.game .marquee {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto;
+  align-items: center;
+  gap: 0;
+  padding: 12px 8px 12px 24px;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 40%) padding-box,
+    radial-gradient(120% 170% at 50% 150%, color-mix(in srgb, var(--player) 32%, transparent), transparent 62%) padding-box,
+    radial-gradient(80% 150% at 50% -50%, rgba(255, 196, 120, 0.26), transparent 66%) padding-box,
+    linear-gradient(180deg, #2a1f25 0%, #1a1418 60%, #120e12 100%) padding-box,
+    var(--chrome) border-box;
+  box-shadow:
+    0 0 0 1px #070608,
+    0 14px 32px rgba(0, 0, 0, 0.5),
+    0 0 50px color-mix(in srgb, var(--player) 13%, transparent),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.4);
+}
+/* the colour cylinder turning slowly behind the glass */
+main.screen.game .marquee::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -60% -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--player) 30%, transparent), transparent) 14% 62% / 36% 80% no-repeat,
+    radial-gradient(closest-side, rgba(255, 168, 70, 0.24), transparent) 70% 45% / 34% 74% no-repeat;
+  filter: blur(14px);
+  animation: colour-cylinder 18s ease-in-out infinite alternate;
+}
+main.screen.game .marquee > .neon-sign { grid-column: 1; grid-row: 1; margin: 0; padding-right: 22px; }
+main.screen.game .marquee .marquee-theme.theme-glass {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+  padding: 0 22px;
+  border: 0;
+  border-left: 1px solid rgba(255, 240, 220, 0.13);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: auto;
+}
+main.screen.game .marquee .marquee-theme.theme-glass::before,
+main.screen.game .marquee .marquee-theme.theme-glass::after { display: none; }
+main.screen.game .marquee .meters {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 6px 0 22px;
+  border-left: 1px solid rgba(255, 240, 220, 0.13);
+  align-self: stretch;
+}
+main.screen.game .marquee .gear { grid-column: 4; grid-row: 1; width: 72px; height: 72px; margin: -8px 0; background: none; }
+main.screen.game .marquee .gear::before { display: none; }
+main.screen.game .marquee .gear svg { width: 28px; height: 28px; }
+
+/* score: bulbs, then two counters with their names, then the stars, all on one line */
+main.screen.game .meter { display: flex; align-items: center; gap: 8px; }
+main.screen.game .meter dt { font: 600 14px/1 "LK Sans", system-ui, sans-serif; color: var(--ink-muted); }
+main.screen.game .meter:first-child dt,
+main.screen.game .meter:last-child dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+main.screen.game .meter dd,
+main.screen.game .meter:not(:first-child) dd { height: auto; padding: 0; background: none; box-shadow: none; }
+main.screen.game .counter,
+main.screen.game .meter .stars { font-size: 30px !important; }
+main.screen.game .lamp { width: 26px; height: 40px; }
+
+/* ---------- the turntable stands free ---------- */
+main.screen.game .window { border-radius: 0; }
+main.screen.game .window::after,
+main.screen.game .glass { display: none; }
+main.screen.game .pause-plate { background: radial-gradient(closest-side, rgba(10, 8, 11, 0.7), rgba(10, 8, 11, 0)); }
+
+/* ---------- the lower cabinet ---------- */
+main.screen.game .console {
+  position: relative;
+  overflow: visible;
+  border: 0;
+  border-radius: 22px;
+  padding: 20px 16px 16px 24px;
+  background: linear-gradient(180deg, #1e181f 0%, #161117 45%, #0f0c10 100%) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -18px 30px rgba(0, 0, 0, 0.3) !important;
+}
+/* the chrome rail along its top edge */
+main.screen.game .console::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 2;
+  left: 22px;
+  right: 22px;
+  top: -2px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f3f5f8 0%, #9ba2ac 35%, #2c3036 65%, #8e959f 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 18px color-mix(in srgb, var(--player) 25%, transparent);
+  pointer-events: none;
+}
+main.screen.game .console::after { display: none; }
+main.screen.game .console .play-cue {
+  display: block;
+  margin: 0;
+  font: 500 18px/1.3 "LK Sans", system-ui, sans-serif;
+  color: var(--ink-muted);
+}
+
+/* ---------- the sign always reads in two rows: brand and score, then the theme ---------- */
+@media (min-width: 0px) {
+  main.screen.game .marquee {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 8px;
+    padding: 8px 6px 12px 20px;
+  }
+  main.screen.game .marquee > .neon-sign { grid-column: 1; grid-row: 1; padding: 0; }
+  main.screen.game .marquee .meters { grid-column: 2; grid-row: 1; justify-self: end; padding: 0 4px 0 0; border-left: 0; align-self: center; }
+  main.screen.game .marquee .gear { grid-column: 3; grid-row: 1; }
+  main.screen.game .marquee .marquee-theme.theme-glass {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 10px 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 240, 220, 0.13);
+  }
+}
+@media (max-width: 1100px) {
+  main.screen.game { padding: 10px 12px 12px; gap: 12px; }
+  main.screen.game .console { padding: 16px 12px 12px 18px; border-radius: 20px; }
+  main.screen.game .meters { gap: 14px; }
+  main.screen.game .counter, main.screen.game .meter .stars { font-size: 28px !important; }
+}
+@media (max-height: 760px) {
+  main.screen.game { grid-template-rows: auto minmax(90px, 1fr) auto; gap: 10px; padding-top: 8px; padding-bottom: 8px; }
+  main.screen.game .theme-glass .theme-definition { display: none; }
+  main.screen.game .marquee { padding-top: 6px; padding-bottom: 8px; }
+  main.screen.game .marquee .marquee-theme.theme-glass { padding-top: 6px; }
+  main.screen.game .lamp { width: 22px; height: 34px; }
+  main.screen.game .marquee .gear { width: 64px; height: 64px; }
+}
+@media (max-width: 720px) {
+  main.screen.game .marquee > .neon-sign { display: none; }
+  main.screen.game .marquee .meters { grid-column: 1 / 3; justify-self: start; }
+  main.screen.game .meter dt { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { main.screen.game .marquee::after { animation: none; } }
+main.screen.game .console .play-cue { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+main.screen.game .marquee > .neon-sign.small { height: 44px; }
+/* the two counters keep their names at every size; there is room on the sign's top row */
+main.screen.game .meter:not(:first-child):not(:last-child) dt { display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto; }

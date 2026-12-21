@@ -172,15 +172,17 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     const h = height;
     // A very low window has no room for the rack: just the platter, centred.
     const mini = h < 150;
-    const shelfH = mini ? 0 : Math.min(h * 0.17, 92);
+    const shelfH = mini ? 0 : Math.min(h * 0.15, 84);
     const shelfTop = mini ? h + 40 : h - shelfH - Math.max(18, h * 0.05);
+    const top = h * 0.03;
+    const avail = (mini ? h : shelfTop) - top;
     const R = mini
       ? Math.max(22, Math.min(h * 0.36, w * 0.2))
-      : Math.max(40, Math.min((shelfTop - h * 0.08) * 0.46, w * 0.2));
+      : Math.max(40, Math.min(avail / 2.62, w * 0.2));
     const cx = w * 0.5;
-    const cy = mini ? h / 2 : h * 0.04 + (shelfTop - h * 0.04) / 2;
-    const shelfX = w * 0.07;
-    const shelfW = w * 0.86;
+    const cy = mini ? h / 2 : top + avail / 2;
+    const shelfW = Math.min(w * 0.88, R * 6.8);
+    const shelfX = cx - shelfW / 2;
     return {
       w,
       h,
@@ -226,24 +228,24 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
 
   function drawBackground() {
     const { w, h, cx, cy, R } = layout;
-    const g = ctx!.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#17121a");
-    g.addColorStop(0.6, "#0f0c11");
-    g.addColorStop(1, "#09070a");
-    ctx!.fillStyle = g;
-    ctx!.fillRect(0, 0, w, h);
-    // Warm light falling from the marquee above.
-    const top = ctx!.createRadialGradient(cx, -h * 0.2, 0, cx, -h * 0.2, Math.max(w, h) * 0.8);
-    top.addColorStop(0, "rgba(255, 180, 100, 0.10)");
-    top.addColorStop(1, "rgba(255, 180, 100, 0)");
-    ctx!.fillStyle = top;
-    ctx!.fillRect(0, 0, w, h);
-    // A soft pool of the player's colour behind the platter.
-    const halo = ctx!.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.6);
+    // No box: the canvas is clear, so the turntable stands on the cabinet itself.
+    ctx!.save();
+    ctx!.setTransform(1, 0, 0, 1, 0, 0);
+    ctx!.clearRect(0, 0, canvas.width, canvas.height);
+    ctx!.restore();
+    // A soft pool of the player's colour behind the platter, fading out well inside the edges.
+    const edge = safeRadius();
+    const halo = ctx!.createRadialGradient(cx, cy, R * 0.6, cx, cy, Math.max(R * 0.7, Math.min(R * 2.6, edge)));
     halo.addColorStop(0, rgba(ringColor(), 0.14 + heat * 0.14 + ringBoost * 0.2));
     halo.addColorStop(1, "rgba(0,0,0,0)");
     ctx!.fillStyle = halo;
     ctx!.fillRect(0, 0, w, h);
+  }
+
+  /** The largest radius around the platter that stays inside the canvas, so glows never show an edge. */
+  function safeRadius() {
+    const { w, h, cx, cy } = layout;
+    return Math.max(1, Math.min(cx, cy, w - cx, h - cy) * 0.98);
   }
 
   function ringColor() {
@@ -700,7 +702,7 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
         const a = (i / bars) * Math.PI * 2;
         const level = 0.25 + 0.75 * Math.abs(Math.sin(clock * 7 + i * 1.7) * Math.sin(clock * 3.1 + i * 0.6));
         const r0 = R * 1.17;
-        const r1 = r0 + R * 0.14 * level;
+        const r1 = r0 + R * 0.1 * level;
         ctx!.beginPath();
         ctx!.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
         ctx!.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
@@ -1040,15 +1042,22 @@ export function createJukebox(canvas: HTMLCanvasElement): Jukebox {
     drawFloaters();
     if (urgency > 0.3) {
       const beat = Math.pow(Math.max(0, Math.sin(clock * (4 + urgency * 4))), 6);
-      const v = ctx!.createRadialGradient(layout.w / 2, layout.h / 2, Math.min(layout.w, layout.h) * 0.35, layout.w / 2, layout.h / 2, Math.max(layout.w, layout.h) * 0.7);
-      v.addColorStop(0, "rgba(255,59,85,0)");
-      v.addColorStop(1, rgba(RED, 0.25 * urgency * beat));
-      ctx!.fillStyle = v;
-      ctx!.fillRect(0, 0, layout.w, layout.h);
+      // A red pulse around the platter, fading to nothing before the canvas edge.
+      const outer = safeRadius();
+      if (outer > layout.R * 1.2) {
+        const v = ctx!.createRadialGradient(layout.cx, layout.cy, layout.R * 1.1, layout.cx, layout.cy, outer);
+        v.addColorStop(0, rgba(RED, 0.22 * urgency * beat));
+        v.addColorStop(1, "rgba(255,59,85,0)");
+        ctx!.fillStyle = v;
+        ctx!.fillRect(0, 0, layout.w, layout.h);
+      }
     }
     if (flash.alpha > 0) {
-      ctx!.fillStyle = rgba(flash.color, flash.alpha * 0.22);
-      ctx!.fillRect(-20, 0, layout.w + 40, layout.h);
+      const f = ctx!.createRadialGradient(layout.cx, layout.cy, 0, layout.cx, layout.cy, safeRadius());
+      f.addColorStop(0, rgba(flash.color, flash.alpha * 0.3));
+      f.addColorStop(1, rgba(flash.color, 0));
+      ctx!.fillStyle = f;
+      ctx!.fillRect(0, 0, layout.w, layout.h);
     }
     if (framing === "backdrop") {
       ctx!.fillStyle = "rgba(5,6,8,0.55)";

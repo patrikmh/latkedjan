@@ -1196,10 +1196,10 @@ function Game() {
             {state.phase === "waiting_playing" && state.lastVerdict?.approved ? (
               <p className="play-cue">
                 {playState === "playing"
-                  ? <>Spelar <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}. Tryck sedan Spelar.</>
+                  ? "Låten spelar. Tryck Spelar."
                   : playState === "starting"
-                    ? <>Startar <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}.</>
-                    : <>Be bilen spela <b>{state.lastVerdict.title}</b> med {state.lastVerdict.artist}. Tryck sedan Spelar.</>}
+                    ? `Startar på ${nowPlaying?.device ?? "Spotify"}…`
+                    : "Be bilen spela den, tryck sedan Spelar."}
               </p>
             ) : null}
             {state.phase === "confirming" ? (
